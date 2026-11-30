@@ -885,7 +885,7 @@ const APP_HTML = [
 "  <p class=\"note\" id=\"verNote\"></p>",
 "</section>",
 "",
-"<section class=\"page\" id=\"p-game\"><div id=\"gameBox\"><p class=\"note\">\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e1b\u0e34\u0e14\u0e40\u0e01\u0e21\u2026</p></div></section>",
+"<section class=\"page\" id=\"p-game\"><div id=\"gameBox\"><p class=\"note\">\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e1b\u0e34\u0e14\u0e40\u0e01\u0e21\u2026</p><button class=\"btn\" style=\"width:100%;margin-top:12px\" onclick=\"__gameExit()\">\u2039 \u0e01\u0e25\u0e31\u0e1a\u0e1b\u0e0f\u0e34\u0e17\u0e34\u0e19</button></div></section>",
 "",
 "<nav class=\"tabs\">",
 "  <button class=\"tab on\" data-p=\"p-cal\"><i data-i=\"cal\"></i>\u0e1b\u0e0f\u0e34\u0e17\u0e34\u0e19</button>",
