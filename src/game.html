@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>บ้านนกน้อย</title>
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Serif+Thai:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 body{font-family:Mitr,sans-serif;background:linear-gradient(165deg,#ffe3ef,#f1e6ff 55%,#e3f0ff);min-height:100vh;color:#4a2b4f}
@@ -172,6 +172,19 @@ canvas{display:block;width:100%;touch-action:none}
 .bird.flying.flip .bsvg{animation-name:fl2}@keyframes fl2{0%,100%{transform:rotate(12deg)}50%{transform:translateY(-7px) rotate(9deg)}}
 .bird.flying .wg{animation:flapF .17s ease-in-out infinite}@keyframes flapF{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-82deg) scaleY(1.18)}}.bird.flying .lg{transform:translateY(-8px) scaleY(.6);transform-origin:50% 0}
 .bird.flying .tag,.bird.flying .ring{opacity:0}
+/* themes from the shift app (html[data-th]) */
+[data-th=rosegold] body{background:linear-gradient(170deg,#FFF4F6,#FBE3EA 55%,#F6E7F0);color:#5A2A3A}
+[data-th=rosegold] :is(.mi,.gcard,.bc,.qbox,.panel,.eco,.acts8 button,.back,.snd,.sh){background:linear-gradient(160deg,#FFFDFD,#FFF3F5);box-shadow:0 0 0 1px #ECC9B3,0 8px 22px rgba(201,138,154,.18)}
+[data-th=rosegold] :is(h1,.gtx b,.bc b,.mh){font-family:'Noto Serif Thai',serif;color:#7A3048}
+[data-th=rosegold] :is(.cta,.btn){background:linear-gradient(90deg,#E7A28C,#D4687E);box-shadow:0 6px 16px rgba(212,104,126,.35)}
+[data-th=ivory] body{background:#FAF6EE;color:#2B2622;font-family:'IBM Plex Sans Thai',Mitr,sans-serif}
+[data-th=ivory] :is(.mi,.gcard,.bc,.qbox,.panel,.eco,.acts8 button,.back,.snd,.sh){background:#FFFDF8;box-shadow:0 0 0 1px #E6D9BF,0 6px 18px rgba(107,85,26,.07);border-radius:16px}
+[data-th=ivory] :is(h1,.gtx b,.bc b,.mh){font-family:'Noto Serif Thai',serif;color:#2B2622}
+[data-th=ivory] :is(.cta,.btn){background:linear-gradient(90deg,#D8BC82,#B08D4A);box-shadow:0 6px 16px rgba(176,141,74,.3)}
+[data-th=aurora] body{background:linear-gradient(160deg,#CBB7FF,#FFC4E1 45%,#B9E4FF) fixed;color:#2F2350}
+[data-th=aurora] :is(.mi,.gcard,.bc,.qbox,.panel,.eco,.acts8 button,.back,.snd,.sh){background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.36));box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 10px 26px rgba(106,74,192,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+[data-th=aurora] h1{background:linear-gradient(90deg,#7B4FE0,#E0559B);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-th=aurora] :is(.cta,.btn){background:linear-gradient(90deg,#FF7FBF,#9B7BFF);box-shadow:0 6px 16px rgba(192,107,220,.4)}
 
 </style></head><body><div class="wrap">
 
