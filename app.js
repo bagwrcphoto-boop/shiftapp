@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 70";
+const APP_VERSION = "30 พ.ย. 69 · 71";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -2383,6 +2383,7 @@ function wTheme(d, now) {
 function newCtx(sz) { const c = new DrawContext(); c.size = sz; c.respectScreenScale = true; c.opaque = false; return c; }
 function rr(c, x, y, w, h, r, color) { const p = new Path(); p.addRoundedRect(new Rect(x, y, w, h), r, r); c.addPath(p); c.setFillColor(color); c.fillPath(); }
 function rrStroke(c, x, y, w, h, r, color, lw) { const p = new Path(); p.addRoundedRect(new Rect(x, y, w, h), r, r); c.addPath(p); c.setStrokeColor(color); c.setLineWidth(lw); c.strokePath(); }
+const TODAY = "#F0457F";   // สีวันนี้ แยกจากสีเวร (ม่วง = ดึก) ทุกธีม
 function cell(c, T, x, y, w, h, r, color) {     // ช่องการ์ด: เงานุ่ม + ขอบขาว ให้แยกจากพื้นหลังชัด
   rr(c, x, y + 1.5, w, h, r, T.dark ? CA("#000000", 0.28) : CA(T.accent, 0.16));
   rr(c, x, y, w, h, r, color);
@@ -2487,17 +2488,19 @@ function drawLarge(d, now, I, T, sz) {
       tx(c, lab ? `${day} ${TH_MON[dt.getMonth()]}` : day, x + 4, yy + 1, cw - 6, 12, F("SemiBold", lab ? 8 : 9.5), CA(T.text, 0.4));
       tx(c, "–", x, yy + ch / 2 - 7, cw, 14, F("Medium", 11), CA(T.sub, 0.35), "center"); return; }
     const s = sortS((md.people[d.me] || {})[day]), past = dt < t0, today = +dt === +t0;
+    if (today) rr(c, x - 2.5, yy - 2.5, cw + 5, ch + 5, 11, CA(TODAY, 0.3));
     cell(c, T, x, yy, cw, ch, 9, shiftBg(T, s)); if (!other || today) shiftEdge(c, T, s, x, yy, cw, ch, 9);   // เดือนข้าง ๆ ไม่มีขอบสี
     const isz = Math.min(cw * 0.52, ch * 0.46, 24);
     shiftIcons(c, I, s, x + cw / 2, yy + ch * (s.length ? 0.5 : 0.58), s.length ? isz : isz * 0.72);
     if (s.length) { const rl = ((md.roles || {})[d.me] || {})[day] || [], lw = 6, x0 = x + (cw - s.length * lw) / 2;   // ตัวย่อ เช่น ชด บด สีตามหน้าที่ บนป้ายขาว (อ่านชัดทุกสีพื้น)
       rr(c, x0 - 4, yy + ch - 12, s.length * lw + 8, 11, 5.5, T.dark ? CA("#000000", 0.35) : CA("#FFFFFF", 0.92));
       s.forEach((z, j) => tx(c, z, x0 + j * lw - 2, yy + ch - 12.5, lw + 4, 12, F("Bold", 9), ROLE_C[rl[j]] ? new Color(ROLE_C[rl[j]]) : CA(T.title), "center")); }
-    tx(c, lab ? `${day} ${TH_MON[dt.getMonth()]}` : day, x + 4, yy + 1, cw - 6, 12, F(today ? "Bold" : "SemiBold", lab ? 8 : 9.5), CA(today ? T.accent : T.text, 0.85));
+    if (today) { rr(c, x + 2, yy + 2, cw - 4, 12, 6, new Color(TODAY)); tx(c, `${day} วันนี้`, x + 2, yy + 1.5, cw - 4, 12, F("Bold", 8.5), Color.white(), "center"); }   // วันนี้: ป้ายทึบสีหลัก เห็นทันที
+    else tx(c, lab ? `${day} ${TH_MON[dt.getMonth()]}` : day, x + 4, yy + 1, cw - 6, 12, F("SemiBold", lab ? 8 : 9.5), CA(T.text, 0.85));
     if (noteOn(d, dt)) img(c, I, "note", x + cw - 13, yy + 2, 11);
     if (other && !today) rr(c, x, yy, cw, ch, 9, CA(T.past, Math.max(0.6, T.pastA)));
     else if (past && !today) rr(c, x, yy, cw, ch, 9, CA(T.past, T.pastA));
-    if (today) rrStroke(c, x + 1, yy + 1, cw - 2, ch - 2, 8, CA(T.accent), 2);
+    if (today) rrStroke(c, x + 0.5, yy + 0.5, cw - 1, ch - 1, 9, new Color(TODAY), 3);
   };
   for (let i = 0; i < first; i++) drawDay(new Date(y, m, 1 - (first - i)), i, true, i === 0);   // ช่องแรกของเดือนข้าง ๆ บอกชื่อเดือน
   for (let day = 1; day <= days; day++) drawDay(new Date(y, m, day), first + day - 1, false);
@@ -2533,10 +2536,12 @@ function drawMedium(d, now, I, T, sz) {
   const top = P + 34, gap = 5, cw = (W - 2 * P - 6 * gap) / 7, chh = H - top - P;
   for (let i = 0; i < 7; i++) {
     const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), s = shiftsOn(d, dt), x = P + i * (cw + gap), today = i === 0;
+    if (today) rr(c, x - 2.5, top - 2.5, cw + 5, chh + 5, 14, CA(TODAY, 0.3));
     cell(c, T, x, top, cw, chh, 12, shiftBg(T, s)); shiftEdge(c, T, s, x, top, cw, chh, 12);
-    if (today) rrStroke(c, x + 1, top + 1, cw - 2, chh - 2, 11, CA(T.accent), 2);
+    if (today) rrStroke(c, x + 0.5, top + 0.5, cw - 1, chh - 1, 12, new Color(TODAY), 3);
     const we = dt.getDay() === 0 || dt.getDay() === 6;
-    tx(c, DOW[dt.getDay()], x, top + 5, cw, 12, F("Bold", 9.5), CA(we ? T.accent : T.sub), "center");
+    if (today) { rr(c, x + 3, top + 4, cw - 6, 13, 6.5, new Color(TODAY)); tx(c, "วันนี้", x, top + 4.5, cw, 12, F("Bold", 9), Color.white(), "center"); }
+    else tx(c, DOW[dt.getDay()], x, top + 5, cw, 12, F("Bold", 9.5), CA(we ? T.accent : T.sub), "center");
     tx(c, dt.getDate(), x, top + 16, cw, 20, F("Bold", 15), CA(T.title), "center");
     const isz = Math.min(cw * 0.6, 24);
     if (s === null) tx(c, "–", x, top + chh * 0.55, cw, 16, F("Bold", 12), CA(T.sub), "center");
