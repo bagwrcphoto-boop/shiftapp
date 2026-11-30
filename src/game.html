@@ -186,9 +186,19 @@ canvas{display:block;width:100%;touch-action:none}
 [data-th=aurora] h1{background:linear-gradient(90deg,#7B4FE0,#E0559B);-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-th=aurora] :is(.cta,.btn){background:linear-gradient(90deg,#FF7FBF,#9B7BFF);box-shadow:0 6px 16px rgba(192,107,220,.4)}
 
+.stabs{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.cta.sub2{background:#fff;color:#7a5a80;box-shadow:0 3px 10px #b48fb522;font-size:15px;padding:11px;margin-top:8px}
+.dd{font-size:12.5px;color:#9a7a9f;margin:12px 2px 4px;font-weight:600}.di{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #f3e6f1;font-size:14px}.di b{font-size:12.5px;color:#c2477d}.di small{color:#b9a0bd;font-size:11px}
+
+/* full phone screen inside the shift app: clear Scriptable's floating X/share buttons */
+.exitb{display:none}.hosted .exitb{display:inline-block;margin-bottom:6px}
+.hosted .wrap{padding-top:96px;padding-bottom:24px}
+.hosted #room.on{height:calc(100vh - 120px)}
+
 </style></head><body><div class="wrap">
 
 <div class="page on" id="start">
+ <button class="back exitb" id="sExit">✕ กลับแอปเวร</button>
  <h1 style="margin-top:8px">เลือกเกม</h1><p class="sub">เล่นแก้เบื่อระหว่างพัก</p>
  <button class="gcard gbird" id="sBird"><div class="gpic" id="sPic"></div><div class="gtx"><b>🐦 เกมเลี้ยงนก</b><span>ดูแลฮารุกับฮาคุ ให้อาหาร เกาหัว ฝึกท่า พาเดินเล่น</span><em id="sBirdSt"></em></div></button>
  <button class="gcard gmini" id="sMini"><div class="gpic mini"><span class="ic" data-i="off"></span><span class="ic" data-i="rice"></span><span class="ic" data-i="sun"></span><span class="ic" data-i="moon"></span></div><div class="gtx"><b>🎮 มินิเกม</b><span>4 เกมสั้น ๆ เล่นได้เหรียญไปใช้ในเกมนก</span><em id="sMiniSt"></em></div></button>
@@ -212,6 +222,7 @@ canvas{display:block;width:100%;touch-action:none}
  <div class="eco" id="mEco"></div>
  <div class="bcards" id="mBirds"></div>
  <button class="cta" id="mGo">🏠 เข้าห้องนก</button>
+ <button class="cta sub2" id="mDiary">📔 ไดอารี่</button>
  <div class="qbox bQ"></div>
  <div class="qbox bGoal"></div>
  <p class="help" style="margin-top:16px">ข้อมูลจำไว้ในเครื่อง</p>
@@ -274,7 +285,7 @@ const NEEDLE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g tra
 const CART='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="8" y="16" width="48" height="26" rx="6" fill="#fff" stroke="#b9a6f3" stroke-width="2.5"/><path d="M28 23h8M32 19v8" stroke="#f06292" stroke-width="3.5" stroke-linecap="round"/><path d="M14 42v8M50 42v8" stroke="#b9a6f3" stroke-width="3"/><circle cx="14" cy="54" r="5" fill="#4a2b4f"/><circle cx="50" cy="54" r="5" fill="#4a2b4f"/><path d="M56 22h5" stroke="#b9a6f3" stroke-width="3" stroke-linecap="round"/></svg>';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 /* storage: in the shift app the parent page saves to a file (window.__SAVE in, parent.__gameSave out); standalone falls back to localStorage */
-const HOSTED=!!window.__SAVE,__S=HOSTED?window.__SAVE:{};
+const HOSTED=!!window.__SAVE,__S=HOSTED?window.__SAVE:{};if(HOSTED)document.documentElement.classList.add('hosted');
 if(!HOSTED)try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('cg_'))__S[k.slice(3)]=JSON.parse(localStorage.getItem(k))}}catch(e){}
 let __st=null;const __flush=()=>{__st=null;if(HOSTED){try{parent.__gameSave(JSON.stringify(__S))}catch(e){}}};
 const ST={get(k,d){return k in __S?JSON.parse(JSON.stringify(__S[k])):d},set(k,v){__S[k]=JSON.parse(JSON.stringify(v));if(!HOSTED)try{localStorage.setItem('cg_'+k,JSON.stringify(v))}catch(e){}else if(!__st)__st=setTimeout(__flush,800)}};
@@ -353,6 +364,11 @@ INIT.merge=()=>{let b=ST.get('g2',null)||Array(16).fill(0),score=ST.get('g2s',0)
  const kb=e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key];if(m){e.preventDefault();move(m)}};addEventListener('keydown',kb);
  $('#gR').onclick=()=>{b=Array(16).fill(0);score=0;add();add();draw()};draw();STOP=()=>removeEventListener('keydown',kb)};
 
+const WALL={'':'<pattern id="wp" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#EFC9CF"/><circle cx="21" cy="21" r="1.6" fill="#E9D3E9"/></pattern>',
+ 'w-stripe':'<pattern id="wp" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="12" height="24" fill="#D7ECFA" opacity=".6"/></pattern>',
+ 'w-stars':'<pattern id="wp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M10 6l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#C9B6F5"/><circle cx="30" cy="28" r="1.4" fill="#E3D6FF"/></pattern>',
+ 'w-wood':'<pattern id="wp" width="400" height="22" patternUnits="userSpaceOnUse"><path d="M0 21.5h400" stroke="#C9A27A" stroke-width="1" opacity=".55"/><path d="M60 0v22M220 0v22M330 0v22" stroke="#C9A27A" stroke-width=".8" opacity=".35"/></pattern>'};
+const WBG={'':['#FCEDE6','#F4DCD8'],'w-stripe':['#F2F9FF','#E6F1FB'],'w-stars':['#F3EEFF','#E8E0FB'],'w-wood':['#F3E1CB','#E7CCAE']};
 /* ---------- bird art (illustrated, animatable parts) ---------- */
 const SCAL=(x0,y0,rows,cols,dx,dy,w,h,col,op,sk=0)=>{let p='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=x0+c*dx+r*sk+(r%2?dx/2:0),y=y0+r*dy;p+='M'+x+' '+y+'q'+(w/2)+' '+h+' '+w+' 0'}return '<path d="'+p+'" fill="none" stroke="'+col+'" stroke-width="1.1" opacity="'+op+'" stroke-linecap="round"/>'};
 const FEA=(bx,by,c1x,c1y,tx,ty,w,fill,st)=>'<path d="M'+(bx-w)+' '+by+'Q'+c1x+' '+c1y+' '+tx+' '+ty+'Q'+(c1x+w*1.4)+' '+(c1y+w)+' '+(bx+w)+' '+by+'Z" fill="'+fill+'" stroke="'+st+'" stroke-width=".8"/>';
@@ -412,12 +428,12 @@ function BIRD(k,mood,id){id=id||'m';const P=id+k,u=n=>'url(#'+P+n+')',sl=mood===
 
 /* ---------- room scene ---------- */
 function SKY(h){return h>=5&&h<7?['#FFC9A0','#FFEBD0',0]:h>=7&&h<16?['#7FBDF5','#D9EEFF',0]:h>=16&&h<19?['#F58E7E','#FFD39A',0]:['#1B2452','#3A3F7E',1]}
-function SCENE(o){const[s1,s2,nt]=SKY(o.h),toys=o.toys||[],f=Math.max(0,Math.min(1,o.f/100)),w=Math.max(0,Math.min(1,o.w/100));
+function SCENE(o){const dc=o.deco||{},own=o.owned||[],[s1,s2,nt]=SKY(o.h),toys=o.toys||[],f=Math.max(0,Math.min(1,o.f/100)),w=Math.max(0,Math.min(1,o.w/100));
  const sky='<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s1+'"/><stop offset="1" stop-color="'+s2+'"/></linearGradient>';
  const orb=nt?'<circle cx="0" cy="0" r="11" fill="#FFF6D0"/><circle cx="5" cy="-3" r="10" fill="'+s1+'"/><g fill="#fff"><circle cx="-30" cy="18" r="1.2"/><circle cx="26" cy="30" r="1"/><circle cx="-12" cy="44" r=".9"/><circle cx="34" cy="2" r="1.1"/></g>':'<circle r="12" fill="#FFF1A8"/><circle r="18" fill="#FFF1A8" opacity=".35"/>';
  const cloud=(x,y,s)=>nt?'':'<g transform="translate('+x+' '+y+') scale('+s+')" fill="#fff" opacity=".9"><ellipse cx="0" cy="0" rx="16" ry="8"/><ellipse cx="12" cy="-5" rx="11" ry="9"/><ellipse cx="-10" cy="-3" rx="9" ry="7"/></g>';
  const wood='<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C79668"/><stop offset=".55" stop-color="#9A6A42"/><stop offset="1" stop-color="#6E4A2C"/></linearGradient>';
- const perch='<rect x="40" y="246" width="320" height="13" rx="6.5" fill="url(#wd)"/><path d="M70 249q20 3 40 0M150 251q30 3 60 0M250 249q25 3 50 0" stroke="#5E3E24" stroke-width="1" fill="none" opacity=".5"/><ellipse cx="128" cy="252" rx="4" ry="2.4" fill="#6E4A2C"/>';
+ const pw=dc.perch==='p-white',pb=dc.perch==='p-branch',perch=(pw?'<linearGradient id="wd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4DDD6"/></linearGradient>':'')+'<rect x="40" y="246" width="320" height="13" rx="6.5" fill="url(#'+(pw?'wd2':'wd')+')"'+(pw?' stroke="#D9D0C6"':'')+'/>'+(pb?'<g fill="#7DB45E"><ellipse cx="60" cy="242" rx="9" ry="4" transform="rotate(-25 60 242)"/><ellipse cx="150" cy="243" rx="8" ry="3.5" transform="rotate(20 150 243)"/><ellipse cx="262" cy="242" rx="9" ry="4" transform="rotate(-15 262 242)"/><ellipse cx="340" cy="243" rx="8" ry="3.5" transform="rotate(25 340 243)"/></g>':'')+'<path d="M70 249q20 3 40 0M150 251q30 3 60 0M250 249q25 3 50 0" stroke="#5E3E24" stroke-width="1" fill="none" opacity=".5"/><ellipse cx="128" cy="252" rx="4" ry="2.4" fill="#6E4A2C"/>';
  if(o.walk)return '<svg viewBox="0 0 400 340" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs>'+sky+wood+'</defs><rect width="400" height="340" fill="url(#sk)"/>'
   +'<g transform="translate(320 54)">'+orb+'</g>'+cloud(90,60,1.2)+cloud(230,40,.9)
   +'<path d="M0 220Q90 180 190 214T400 200V340H0Z" fill="'+(nt?'#2E4A3A':'#9CCB7A')+'"/><path d="M0 256Q120 226 240 250T400 240V340H0Z" fill="'+(nt?'#264032':'#7DB45E')+'"/>'
@@ -426,17 +442,17 @@ function SCENE(o){const[s1,s2,nt]=SKY(o.h),toys=o.toys||[],f=Math.max(0,Math.min
   +'<g fill="#fff" opacity=".8"><circle cx="150" cy="300" r="3"/><circle cx="290" cy="310" r="3"/><circle cx="210" cy="322" r="2.5"/></g><g fill="#FF9EC4"><circle cx="150" cy="300" r="1.4"/><circle cx="290" cy="310" r="1.4"/></g>'
   +'<rect x="70" y="252" width="8" height="70" fill="#8A5E3C"/><rect x="322" y="252" width="8" height="70" fill="#8A5E3C"/>'+perch+'</svg>';
  return '<svg viewBox="0 0 400 340" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs>'+sky+wood
-  +'<linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCEDE6"/><stop offset="1" stop-color="#F4DCD8"/></linearGradient>'
-  +'<radialGradient id="vg" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5A2E3A" stop-opacity=".18"/></radialGradient><pattern id="wp" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#EFC9CF"/><circle cx="21" cy="21" r="1.6" fill="#E9D3E9"/></pattern>'
+  +'<linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(WBG[dc.wall]||WBG[''])[0]+'"/><stop offset="1" stop-color="'+(WBG[dc.wall]||WBG[''])[1]+'"/></linearGradient>'
+  +'<radialGradient id="vg" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5A2E3A" stop-opacity=".18"/></radialGradient>'+WALL[dc.wall||'']+''
   +'<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8B48E"/><stop offset="1" stop-color="#BF9670"/></linearGradient></defs>'
   +'<rect width="400" height="340" fill="url(#wl)"/><rect width="400" height="300" fill="url(#wp)"/>'
   +'<g transform="translate(22 34)"><rect width="118" height="128" rx="8" fill="#fff"/><rect x="8" y="8" width="102" height="112" rx="4" fill="url(#sk)"/><g transform="translate(78 36)">'+orb+'</g>'+cloud(40,70,.8)
   +'<path d="M59 8v112M8 64h102" stroke="#fff" stroke-width="5"/><path d="M-6 -4h130" stroke="#C9A3B8" stroke-width="5" stroke-linecap="round"/>'
   +'<path d="M-4 -2C14 30 6 100 -2 132H-10V-2Z" fill="#F7B9CF"/><path d="M122 -2C104 30 112 100 120 132H128V-2Z" fill="#F7B9CF"/></g>'
   +(nt?'<rect width="400" height="340" fill="#1B2452" opacity=".18"/>':'<defs><linearGradient id="lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6D8" stop-opacity=".55"/><stop offset="1" stop-color="#FFF6D8" stop-opacity="0"/></linearGradient></defs><path d="M30 42L140 42L330 300L150 300Z" fill="url(#lb)"/>')
-  +'<g transform="translate(330 118)"><rect x="-34" y="44" width="68" height="6" rx="3" fill="#B98C66"/><path d="M-14 44l3-24h22l3 24z" fill="#E9A07C"/><path d="M0 20C-6 4-22 0-24-10C-10-8-2 0 0 12C2-2 12-12 26-12C22 0 8 6 0 20Z" fill="#6DAA5C"/><path d="M0 18C0 4 4-6 10-14" stroke="#4E8A40" stroke-width="2" fill="none"/></g>'
+  +(own.includes('frame')?'<g transform="translate(222 44)"><rect x="-2" y="-2" width="52" height="44" rx="4" fill="#E8C78E"/><rect x="3" y="3" width="42" height="34" rx="2" fill="#FFF6E8"/><circle cx="17" cy="22" r="8" fill="#FFE15C"/><circle cx="31" cy="22" r="8" fill="#FF8A2E"/><path d="M24 -2l-6-8M24 -2l6-8" stroke="#C9A3B8" stroke-width="1.4"/></g>':'')+(own.includes('lamp')?'<g transform="translate(160 0)"><path d="M0 0v38" stroke="#C9A3B8" stroke-width="1.6"/><circle cx="0" cy="52" r="20" fill="#FFF3B0" opacity=".35"/><path d="M0 38l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#FFD95A" stroke="#E8B23A" stroke-width="1.2"/></g>':'')+'<g transform="translate(330 118)"><rect x="-34" y="44" width="68" height="6" rx="3" fill="#B98C66"/><path d="M-14 44l3-24h22l3 24z" fill="#E9A07C"/><path d="M0 20C-6 4-22 0-24-10C-10-8-2 0 0 12C2-2 12-12 26-12C22 0 8 6 0 20Z" fill="#6DAA5C"/><path d="M0 18C0 4 4-6 10-14" stroke="#4E8A40" stroke-width="2" fill="none"/></g>'
   +'<rect y="296" width="400" height="44" fill="url(#fl)"/><path d="M0 296h400" stroke="#A7805E" stroke-width="2"/>'
-  +'<rect x="52" y="292" width="296" height="16" rx="6" fill="#F2F0EA" stroke="#D9D4C8"/><path d="M60 300h280" stroke="#E2DDD0" stroke-width="2" stroke-dasharray="3 5"/>'
+  +(own.includes('rug')?'<ellipse cx="200" cy="322" rx="170" ry="14" fill="#F7B9CF"/><ellipse cx="200" cy="322" rx="150" ry="9" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 5"/>':'')+'<rect x="52" y="292" width="296" height="16" rx="6" fill="#F2F0EA" stroke="#D9D4C8"/><path d="M60 300h280" stroke="#E2DDD0" stroke-width="2" stroke-dasharray="3 5"/>'
   +'<rect x="70" y="250" width="8" height="46" fill="#8A5E3C"/><rect x="322" y="250" width="8" height="46" fill="#8A5E3C"/>'+perch
   +'<g transform="translate(50 258)" data-act="feed" style="cursor:pointer"><path d="M0 0h34l-4 26H4z" fill="#fff" stroke="#D2CBC0"/><clipPath id="fc"><path d="M2 2h30l-3.6 22H5.6z"/></clipPath><rect x="0" y="'+(24-22*f)+'" width="34" height="'+(22*f+2)+'" fill="#E2B866" clip-path="url(#fc)"/><g fill="#C9932E" clip-path="url(#fc)"><circle cx="9" cy="'+(26-22*f)+'" r="1.5"/><circle cx="17" cy="'+(25-22*f)+'" r="1.4"/><circle cx="25" cy="'+(26-22*f)+'" r="1.5"/></g><path d="M0 0h34" stroke="#C8BFB2" stroke-width="2"/></g>'
   +'<g transform="translate(316 258)" data-act="water" style="cursor:pointer"><path d="M0 0h34l-4 26H4z" fill="#fff" stroke="#D2CBC0"/><clipPath id="wc"><path d="M2 2h30l-3.6 22H5.6z"/></clipPath><rect x="0" y="'+(24-22*w)+'" width="34" height="'+(22*w+2)+'" fill="#8FD0F5" opacity=".85" clip-path="url(#wc)"/><path d="M0 0h34" stroke="#C8BFB2" stroke-width="2"/></g>'
@@ -453,9 +469,14 @@ const TRICKS=[{id:'step',n:'ขึ้นมือ',lv:1,a:'t-step',say:'ขึ�
 const BELL='<svg viewBox="0 0 44 70"><path d="M22 0v18" stroke="#b9a6f3" stroke-width="3"/><path d="M8 50q0-30 14-30t14 30z" fill="#FFD166" stroke="#E8B23A" stroke-width="2.5"/><path d="M4 50h36" stroke="#E8B23A" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="56" r="5" fill="#F48FB1"/></svg>';
 const EN_MAX=10,EN_MIN=12,PLAY_CAP=6,TODAY=()=>new Date(NOW()).toLocaleDateString('en-CA');
 function NOW(){return Date.now()+(ST.get('skew',0)||0)}
-const SHOP=[{id:'seed',n:'เมล็ดพืชรวม x5',e:'🌾',p:10,q:5,t:'อาหารหลัก +อิ่มมาก'},{id:'fruit',n:'ผลไม้สด x3',e:'🍎',p:12,q:3,t:'+อิ่ม +สุข'},{id:'millet',n:'ข้าวฟ่างช่อ x1',e:'🌿',p:15,q:1,t:'ขนมโปรด สุขมาก'},
- {id:'swing',n:'ชิงช้า',e:'🎠',p:40,toy:1,t:'ของเล่นใหม่ โผล่ในห้อง'},{id:'mirror',n:'กระจก',e:'🪞',p:35,toy:1,t:'นกคุยกับเงาตัวเอง'},{id:'ball',n:'ลูกบอลกระดิ่ง',e:'⚽',p:30,toy:1,t:'คาบเล่นบนถาด'}];
-const FOOD={seed:{e:'🌾',n:'เมล็ดพืช',f:35,j:0},fruit:{e:'🍎',n:'ผลไม้',f:22,j:10},millet:{e:'🌿',n:'ข้าวฟ่าง',f:10,j:25}};
+const SHOP=[{id:'seed',n:'เมล็ดพืชรวม x5',e:'🌾',p:10,q:5,t:'อาหารหลัก +อิ่มมาก'},{id:'fruit',n:'ผลไม้สด x3',e:'🍎',p:12,q:3,t:'+อิ่ม +สุข'},{id:'millet',n:'ข้าวฟ่างช่อ x1',e:'🌿',p:15,q:1,t:'ขนมโปรดของฮารุ'},{id:'corn',n:'ข้าวโพด x3',e:'🌽',p:12,q:3,t:'ของโปรดของฮาคุ'},{id:'greens',n:'ผักใบเขียว x3',e:'🥬',p:8,q:3,t:'+อิ่ม ดีต่อสุขภาพ'},{id:'pellet',n:'อาหารเม็ด x5',e:'🍪',p:14,q:5,t:'อิ่มนาน ครบสารอาหาร'},{id:'sun',n:'เมล็ดทานตะวัน x2',e:'🌻',p:16,q:2,t:'ขนมโปรดของฮารุ'},
+ {id:'swing',n:'ชิงช้า',e:'🎠',p:40,toy:1,t:'ของเล่นใหม่ โผล่ในห้อง'},{id:'mirror',n:'กระจก',e:'🪞',p:35,toy:1,t:'นกคุยกับเงาตัวเอง'},{id:'ball',n:'ลูกบอลกระดิ่ง',e:'⚽',p:30,toy:1,t:'คาบเล่นบนถาด'},
+ {id:'w-stripe',n:'วอลเปเปอร์ลายทางฟ้า',e:'🎏',p:45,deco:'wall',t:'ห้องสดใส'},{id:'w-stars',n:'วอลเปเปอร์ดาวม่วง',e:'✨',p:50,deco:'wall',t:'ห้องฝันดี'},{id:'w-wood',n:'ผนังไม้อบอุ่น',e:'🪵',p:55,deco:'wall',t:'ห้องอุ่น ๆ'},
+ {id:'p-white',n:'คอนไม้ขาว',e:'🤍',p:35,deco:'perch',t:'คอนสีขาวมินิมอล'},{id:'p-branch',n:'คอนกิ่งไม้ธรรมชาติ',e:'🌿',p:40,deco:'perch',t:'มีใบไม้ประดับ'},
+ {id:'lamp',n:'โคมไฟดาว',e:'⭐',p:30,deco:'item',t:'แขวนข้างหน้าต่าง'},{id:'frame',n:'รูปฮารุฮาคุ',e:'🖼️',p:30,deco:'item',t:'กรอบรูปติดผนัง'},{id:'rug',n:'พรมขนนุ่ม',e:'🧶',p:25,deco:'item',t:'พรมใต้คอน'}];
+const FAV={c:['millet','sun'],s:['fruit','corn']};   // ของโปรดแต่ละตัว: สุขเพิ่ม + ท่าดีใจ
+function diary(k,x){const D=ST.get('diary',[]);D.unshift({t:NOW(),k,x});ST.set('diary',D.slice(0,150))}
+const FOOD={seed:{e:'🌾',n:'เมล็ดพืช',f:35,j:0},pellet:{e:'🍪',n:'อาหารเม็ด',f:40,j:0},greens:{e:'🥬',n:'ผักใบเขียว',f:18,j:4},fruit:{e:'🍎',n:'ผลไม้',f:22,j:10},corn:{e:'🌽',n:'ข้าวโพด',f:25,j:8},millet:{e:'🌿',n:'ข้าวฟ่าง',f:10,j:20},sun:{e:'🌻',n:'เมล็ดทานตะวัน',f:12,j:18}};
 const QPOOL=[['feed','ให้อาหาร',2],['water','เปลี่ยนน้ำ',2],['bath','อาบน้ำ',1],['pet','เกาหัว',3],['train','ฝึกนก',2],['walk','พาเดินเล่น',1],['toy','เล่นของเล่น',2],['poop','เก็บอึ',2],['game','เล่นมินิเกม',1],['show','ให้นกโชว์ท่า',2]];
 const MILE={2:['+20🪙',e=>e.coin+=20],3:['ของเล่นฟรี: ชิงช้า 🎠',e=>{if(!e.toys.includes('swing'))e.toys.push('swing')}],4:['ข้าวฟ่าง x3 🌿',e=>e.inv.millet=(e.inv.millet||0)+3],5:['+50🪙 + ลูกบอล ⚽',e=>{e.coin+=50;if(!e.toys.includes('ball'))e.toys.push('ball')}],7:['ของเล่นฟรี: กระจก 🪞',e=>{if(!e.toys.includes('mirror'))e.toys.push('mirror')}],10:['ถ้วย "เพื่อนซี้ตลอดกาล" 🏆 +100🪙',e=>e.coin+=100]};
 const BADGE=[['🧹','นักเก็บกวาด','เก็บอึ 20 ครั้ง',e=>[e.st.poop||0,20]],['📅','ขาประจำ','เช็คอินติดกัน 7 วัน',e=>[e.streak,7]],['🎮','นักเล่นเกม','เล่นมินิเกม 20 รอบ',e=>[e.st.game||0,20]],
@@ -490,9 +511,17 @@ function loadBirds(){const all=ST.get('birds',{});['c','s'].forEach(k=>{const d=
    if(d.f<=0||d.w<=0){d.low=d.low||NOW();if(NOW()-d.low>3*36e5)d.sick=1}else d.low=0;
    if(d.tday!==TODAY()){d.tday=TODAY();d.tn=0}all[k]=d});return all}
 function sheet(html){const o=document.createElement('div');o.className='sheet';o.innerHTML='<div class="sh">'+html+'<button class="btn" data-x>ปิด</button></div>';o.onclick=ev=>{if(ev.target===o||ev.target.dataset.x!==undefined){o.remove();o.onclose&&o.onclose()}};document.body.appendChild(o);return o}
-function shop(after){const e=ECO.get();const o=sheet('<h3>🛒 ร้านค้า · 🪙 '+e.coin+'</h3>'+SHOP.map(it=>{const own=it.toy&&e.toys.includes(it.id);return '<div class="si"><span class="se">'+it.e+'</span><span style="flex:1"><b>'+it.n+'</b><br><small class="help" style="margin:0">'+it.t+(it.toy?'':' · มี '+(e.inv[it.id]||0))+'</small></span><button class="chip'+(own?'':' on')+'" data-b="'+it.id+'"'+(own?' disabled':'')+'>'+(own?'มีแล้ว':'🪙 '+it.p)+'</button></div>'}).join('')+'<p class="help">หาเหรียญ: ภารกิจ · เช็คอินทุกวัน · มินิเกม · เก็บอึ · เลเวลขึ้น</p>');
-  o.querySelectorAll('[data-b]').forEach(bt=>bt.onclick=()=>{const it=SHOP.find(x=>x.id===bt.dataset.b),e=ECO.get();if(e.coin<it.p){alertish('เหรียญไม่พอ');return}
-   e.coin-=it.p;if(it.toy)e.toys.push(it.id);else e.inv[it.id]=(e.inv[it.id]||0)+it.q;ECO.set(e);o.remove();shop(after);after&&after()})}
+function shop(after,tab){const e=ECO.get();e.deco=e.deco||{};e.owned=e.owned||[];tab=tab||'food';
+ const G={food:['🍽️ อาหาร',it=>!it.toy&&!it.deco],toy:['🔔 ของเล่น',it=>it.toy],deco:['🏠 ตกแต่งห้อง',it=>it.deco]};
+ const row=it=>{const own=it.toy?e.toys.includes(it.id):it.deco?e.owned.includes(it.id):false,on=it.deco&&(e.deco[it.deco]===it.id||(it.deco==='item'&&own));
+  const btn=it.deco&&own?(it.deco==='item'?'<button class="chip" disabled>วางแล้ว</button>':on?'<button class="chip" data-u="'+it.id+'">ใช้อยู่ · เอาออก</button>':'<button class="chip on" data-u="'+it.id+'">ใช้</button>'):own?'<button class="chip" disabled>มีแล้ว</button>':'<button class="chip on" data-b="'+it.id+'">🪙 '+it.p+'</button>';
+  return '<div class="si"><span class="se">'+it.e+'</span><span style="flex:1"><b>'+it.n+'</b><br><small class="help" style="margin:0">'+it.t+(it.toy||it.deco?'':' · มี '+(e.inv[it.id]||0))+'</small></span>'+btn+'</div>'};
+ const o=sheet('<h3>🛒 ร้านค้า · 🪙 '+e.coin+'</h3><div class="stabs">'+Object.keys(G).map(g=>'<button class="chip'+(g===tab?' on':'')+'" data-t="'+g+'">'+G[g][0]+'</button>').join('')+'</div>'+SHOP.filter(G[tab][1]).map(row).join('')+'<p class="help">หาเหรียญ: ภารกิจ · เช็คอินทุกวัน · มินิเกม · เก็บอึ · เลเวลขึ้น</p>');
+ o.querySelectorAll('[data-t]').forEach(bt=>bt.onclick=()=>{o.remove();shop(after,bt.dataset.t)});
+ o.querySelectorAll('[data-u]').forEach(bt=>bt.onclick=()=>{const it=SHOP.find(x=>x.id===bt.dataset.u),e=ECO.get();e.deco=e.deco||{};e.deco[it.deco]=e.deco[it.deco]===it.id?'':it.id;ECO.set(e);o.remove();shop(after,tab);after&&after()});
+ o.querySelectorAll('[data-b]').forEach(bt=>bt.onclick=()=>{const it=SHOP.find(x=>x.id===bt.dataset.b),e=ECO.get();if(e.coin<it.p){alertish('เหรียญไม่พอ');return}
+  e.coin-=it.p;e.owned=e.owned||[];e.deco=e.deco||{};if(it.toy)e.toys.push(it.id);else if(it.deco){e.owned.push(it.id);if(it.deco!=='item')e.deco[it.deco]=it.id}else e.inv[it.id]=(e.inv[it.id]||0)+it.q;
+  ECO.set(e);if(it.toy||it.deco)diary('',(it.deco?'ตกแต่งห้องด้วย':'ได้ของเล่นใหม่: ')+it.n+' '+it.e);o.remove();shop(after,tab);after&&after()})}
 function renderMeta(B){const e=ECO.get(),b=k=>B[k],esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),d=B[ST.get('bCur','c')],lv=LV(d);
   e.st=e.st||{};const lvs=['c','s'].map(k=>LV(b(k))),got=BADGE.map(x=>{const[v,g]=x[3](e,B);return[Math.min(v,g),g]}),nb=got.filter(([v,g])=>v>=g).length;
   const pct=Math.round(lvs.reduce((a,l)=>a+Math.min(l-1,9),0)/18*60+nb/6*40),nx=Object.keys(MILE).map(Number).find(L=>L>lv);
@@ -529,14 +558,14 @@ INIT.room=()=>{let cur=ST.get('bCur','c'),mode='',modeT;const SC=$('#bScene'),EL
  const draw=()=>{const d=b(),lv=LV(d),e=ECO.get();
   ecoBar($('#rEco'),draw);
 
-  $('#bBg').innerHTML=SCENE({h:new Date(NOW()).getHours(),walk:mode==='walk',toys:e.toys,f:(b('c').f+b('s').f)/2,w:(b('c').w+b('s').w)/2});
+  $('#bBg').innerHTML=SCENE({h:new Date(NOW()).getHours(),walk:mode==='walk',toys:e.toys,deco:e.deco,owned:e.owned,f:(b('c').f+b('s').f)/2,w:(b('c').w+b('s').w)/2});
   ['c','s'].forEach(drawBird);
   $('#bName').value=d.name;$('#bLv').textContent='ความผูกพัน Lv '+lv+' · '+(d.xp%20)+'/20';
   const M=[['อิ่ม','f','#ffb38a'],['น้ำ','w','#7cc4f0'],['สะอาด','cl','#9fe0c8'],['ความสุข','j','#f7a6c8']];
   $('#bMt').innerHTML=M.map(([n,k,c])=>'<div class="'+(d[k]<25?'lo':'')+'">'+n+' <small>'+Math.round(d[k])+'</small><div class="t"><i style="width:'+Math.round(d[k])+'%;background:'+c+'"></i></div></div>').join('');
   $('#bMood').textContent=BDEF[cur].sp+' · '+(mode==='night'?'หลับอยู่ 💤':d.sick?'ไม่สบาย ซึม ๆ':d.poop>=3?'กรงสกปรก ช่วยเก็บอึหน่อย':d.w<30?'คอแห้ง อยากได้น้ำ':d.f<30?'หิว ร้องขออาหาร':d.cl<30?'ขนมอม อยากอาบน้ำ':d.j<30?'เหงา อยากให้เล่นด้วย':d.j>70?'อารมณ์ดีมาก':'สบาย ๆ');
   const sk=$('#bSick');sk.classList.toggle('on',!!d.sick);sk.innerHTML=d.sick?'<span>🤒 '+esc(d.name)+' ป่วย เพราะหิว/ขาดน้ำนานเกินไป</span><button class="chip on" id="bVet">หาหมอ 🪙30</button>':'';
-  if(d.sick)$('#bVet').onclick=()=>{const e=ECO.get();if(e.coin<30){alertish('เหรียญไม่พอ ลองเล่นมินิเกม');return}e.coin-=30;ECO.set(e);d.sick=0;d.low=0;d.f=Math.max(d.f,50);d.w=Math.max(d.w,60);say(cur,'หายแล้ว ขอบคุณ!','talk');draw()};
+  if(d.sick)$('#bVet').onclick=()=>{const e=ECO.get();if(e.coin<30){alertish('เหรียญไม่พอ ลองเล่นมินิเกม');return}e.coin-=30;ECO.set(e);d.sick=0;d.low=0;diary(cur,'ไปหาหมอ หายป่วยแล้ว 🩺');d.f=Math.max(d.f,50);d.w=Math.max(d.w,60);say(cur,'หายแล้ว ขอบคุณ!','talk');draw()};
   $('#bPoop').innerHTML=['c','s'].flatMap(k=>Array.from({length:b(k).poop},(_,i)=>'<i data-k="'+k+'" style="left:'+(X[k]-9+i*7)+'%"></i>')).join('');
   $$('#bPoop i').forEach(p=>p.onclick=ev=>{ev.stopPropagation();const k=p.dataset.k;b(k).poop--;b(k).cl=Math.min(100,b(k).cl+5);const e=ECO.get();e.coin+=1;ECO.set(e);quest('poop');hint('เก็บอึ +1🪙');draw()});
   A.forEach((a,i)=>{const r=a.why(),bt=$('#bActs button[data-n="'+i+'"]');bt.classList.toggle('off',!!r);bt.querySelector('small').textContent=r||a.cost()});
@@ -547,7 +576,7 @@ INIT.room=()=>{let cur=ST.get('bCur','c'),mode='',modeT;const SC=$('#bScene'),EL
  $('#bName').onchange=e=>{b().name=e.target.value.trim()||BDEF[cur].name;draw()};
  $('#bToy').innerHTML=BELL;
  const gain=(k,st,v,xp=2)=>{const d=b(k);if(d.sick){v=v/2;xp=0}if(st)d[st]=Math.min(100,d[st]+v);const lv=LV(d);d.xp+=xp;
-  if(LV(d)>lv){const L=LV(d),m=MILE[L];if(m){const e=ECO.get();m[1](e);ECO.set(e)}fx(k,['✨','💗']);setTimeout(()=>alertish(d.name+' ผูกพันขึ้น Lv '+L+' 💗'+(m?' · ได้ '+m[0]:'')+(TRICKS.find(t=>t.lv===L)?' · ฝึกท่าใหม่ได้แล้ว':'')),700)}};
+  if(LV(d)>lv){const L=LV(d),m=MILE[L];diary(k,'ความผูกพันขึ้น Lv '+L+(m?' · ได้ '+m[0]:''));if(m){const e=ECO.get();m[1](e);ECO.set(e)}fx(k,['✨','💗']);setTimeout(()=>alertish(d.name+' ผูกพันขึ้น Lv '+L+' 💗'+(m?' · ได้ '+m[0]:'')+(TRICKS.find(t=>t.lv===L)?' · ฝึกท่าใหม่ได้แล้ว':'')),700)}};
  const setMode=(m,ms)=>{clearTimeout(modeT);mode=m;SC.className='scene '+m;if(m==='walk'){X[cur]=50;EL[cur].classList.remove('flip')}else{['c','s'].forEach(k=>X[k]=BDEF[k].x)}place();draw();
   if(ms)modeT=setTimeout(()=>{mode='';SC.className='scene';['c','s'].forEach(k=>X[k]=BDEF[k].x);place();draw()},ms)};
  const bowl=(k,e)=>{const d=document.createElement('div');d.className='fx';d.innerHTML='<span style="left:'+(X[k]-4)+'%;top:62%;animation:none;font-size:22px;background:#fff;border-radius:0 0 14px 14px;padding:0 6px;box-shadow:0 2px 6px #0002">'+e+'</span>';SC.appendChild(d);setTimeout(()=>d.remove(),1800)};
@@ -557,9 +586,11 @@ INIT.room=()=>{let cur=ST.get('bCur','c'),mode='',modeT;const SC=$('#bScene'),EL
  const enOK=n=>ECO.get().en>=n?'':'พลังหมด';
  const asleep=()=>mode==='night'?'นกหลับอยู่':'';
  /* actions */
- const feed=()=>{const e=ECO.get();const o=sheet('<h3>เลือกอาหารให้'+esc(b().name)+'</h3>'+Object.keys(FOOD).map(k=>'<div class="si"><span class="se">'+FOOD[k].e+'</span><span style="flex:1"><b>'+FOOD[k].n+'</b><br><small class="help" style="margin:0">มี '+(e.inv[k]||0)+' · อิ่ม +'+FOOD[k].f+(FOOD[k].j?' สุข +'+FOOD[k].j:'')+'</small></span><button class="chip on" data-f="'+k+'"'+(e.inv[k]>0?'':' disabled')+'>ให้</button></div>').join('')+(Object.keys(FOOD).some(k=>e.inv[k]>0)?'':'<p class="help">อาหารหมด ไปซื้อที่ร้านค้า</p>'));
+ const feed=()=>{const e=ECO.get();const o=sheet('<h3>เลือกอาหารให้'+esc(b().name)+'</h3>'+Object.keys(FOOD).filter(k=>e.inv[k]>0||['seed','fruit','millet'].includes(k)).map(k=>'<div class="si"><span class="se">'+FOOD[k].e+'</span><span style="flex:1"><b>'+FOOD[k].n+(FAV[cur].includes(k)?' 💛 ของโปรด':'')+'</b><br><small class="help" style="margin:0">มี '+(e.inv[k]||0)+' · อิ่ม +'+FOOD[k].f+(FOOD[k].j?' สุข +'+FOOD[k].j:'')+'</small></span><button class="chip on" data-f="'+k+'"'+(e.inv[k]>0?'':' disabled')+'>ให้</button></div>').join('')+(Object.keys(FOOD).some(k=>e.inv[k]>0)?'':'<p class="help">อาหารหมด ไปซื้อที่ร้านค้า</p>'));
   o.querySelectorAll('[data-f]').forEach(bt=>bt.onclick=()=>{o.remove();if(!spend(1)){hint('พลังหมด');return}const f=bt.dataset.f,e=ECO.get();e.inv[f]--;ECO.set(e);gain(cur,'f',FOOD[f].f);if(FOOD[f].j)gain(cur,'j',FOOD[f].j,1);
-   b().low=0;quest('feed');bowl(cur,FOOD[f].e);act(cur,'b-peck',1600);say(cur,f==='millet'?'ข้าวฟ่าง!! ชอบที่สุด 💛':cur==='c'?'หม่ำ ๆ':'อร่อย!');draw()})};
+   b().low=0;quest('feed');bowl(cur,FOOD[f].e);act(cur,'b-peck',1600);const fav=FAV[cur].includes(f),k0=cur;
+   if(fav){gain(cur,'j',10,2);setTimeout(()=>{act(k0,k0==='c'?'crest':'b-dance',2000);fx(k0,['💛','💕','✨'])},1500);if(!b().cd['fav'+f]){b().cd['fav'+f]=1;diary(cur,'ได้กิน'+FOOD[f].n+'ครั้งแรก ชอบมาก! '+FOOD[f].e)}}
+   say(cur,fav?FOOD[f].n+'!! ของโปรดเลย 💛':cur==='c'?'หม่ำ ๆ':'อร่อย!');draw()})};
  const A=[
   {e:'🌾',n:'ให้อาหาร',why:()=>asleep()||(b().f>=90?'ยังอิ่มอยู่':enOK(1)),cost:()=>'⚡1',run:feed,free:1},
   {e:'💧',n:'เปลี่ยนน้ำ',why:()=>asleep()||(b().w>=90?'น้ำยังเต็ม':cd('w',30)||enOK(1)),cost:()=>'⚡1',run:()=>{gain(cur,'w',45);use('w');b().low=0;quest('water');bowl(cur,'💧');act(cur,'b-peck',1500);say(cur,'อึก ๆ')}},
@@ -623,8 +654,8 @@ INIT.room=()=>{let cur=ST.get('bCur','c'),mode='',modeT;const SC=$('#bScene'),EL
   o.querySelector('#tGo').onclick=()=>{if(!tries)return;tries--;const inZ=pos>=z0&&pos<=z0+zw,perfect=pos>=z0+zw/3&&pos<=z0+zw*2/3;if(inZ)hits++;
    o.querySelector('#tR').textContent=(perfect?'เป๊ะ! 🌟':inZ?'ดีมาก ✔':'พลาด ✖')+' · เหลือ '+tries+' ครั้ง';chirp(k,inZ?'talk':null);
    if(!tries){cancelAnimationFrame(raf);const ok=hits>=2;setTimeout(()=>{o.remove();
-     if(ok){quest('train');gain(k,'j',8,4);if(id==='word'){d.tp=(d.tp||0)+1;if(d.tp>=3){d.tp=0;d.learn++;fx(k,['✨','🎵']);say(k,'ได้คำใหม่: '+BDEF[k].words[d.learn-1])}else say(k,'…'+BDEF[k].words[d.learn].slice(0,2)+'?')}
-      else{d.tr[id]=(d.tr[id]||0)+1;if(d.tr[id]>=3){fx(k,['⭐','✨']);setTimeout(()=>alertish(d.name+' ทำท่า "'+(T.n[k]||T.n)+'" ได้แล้ว! 🎉'),300);show(T)}else{act(k,'b-tilt',1500);say(k,'เกือบได้แล้ว '+d.tr[id]+'/3')}}}
+     if(ok){quest('train');gain(k,'j',8,4);if(id==='word'){d.tp=(d.tp||0)+1;if(d.tp>=3){d.tp=0;d.learn++;fx(k,['✨','🎵']);diary(k,'พูดคำใหม่ได้: "'+BDEF[k].words[d.learn-1]+'"');say(k,'ได้คำใหม่: '+BDEF[k].words[d.learn-1])}else say(k,'…'+BDEF[k].words[d.learn].slice(0,2)+'?')}
+      else{d.tr[id]=(d.tr[id]||0)+1;if(d.tr[id]>=3){fx(k,['⭐','✨']);diary(k,'ทำท่า "'+(T.n[k]||T.n)+'" ได้แล้ว ⭐');setTimeout(()=>alertish(d.name+' ทำท่า "'+(T.n[k]||T.n)+'" ได้แล้ว! 🎉'),300);show(T)}else{act(k,'b-tilt',1500);say(k,'เกือบได้แล้ว '+d.tr[id]+'/3')}}}
      else{act(k,'b-tilt',1500);say(k,'งง ๆ … ลองใหม่นะ')}draw()},700)}}}
  function show(T){const k=cur,d=b(),a=T.a[k]||T.a;act(k,a,2500);say(k,T.say[k]||T.say,T.id==='sp'&&k==='c'?'song':'talk');if(a==='t-sing')fx(k,['🎵','🎶']);
   if(!d.cd['sh'+T.id]||NOW()-d.cd['sh'+T.id]>5*6e4){d.cd['sh'+T.id]=NOW();gain(k,'j',6,2);quest('show')}draw()}
@@ -658,6 +689,9 @@ function ecoBar(el,after){const e=ECO.get(),mm=ms=>{const m=Math.ceil(ms/6e4);re
  el.innerHTML='<span>🪙 <b>'+e.coin+'</b></span><span>⚡ <b>'+e.en+'</b>/'+EN_MAX+(e.en<EN_MAX?' <small>+1 ใน '+mm(EN_MIN*6e4-(NOW()-e.enT))+'</small>':'')+'</span><button class="chip shopb">🛒 ร้านค้า</button>';
  el.querySelector('.shopb').onclick=()=>shop(after)}
 function needs(d){const n=[];if(d.sick)n.push(['🤒','ป่วย']);if(d.f<30)n.push(['🌾','หิว']);if(d.w<30)n.push(['💧','คอแห้ง']);if(d.cl<30)n.push(['🚿','ขนมอม']);if(d.j<30)n.push(['💔','เหงา']);if(d.poop>=2)n.push(['🧹','มีอึ']);return n}
+function showDiary(){const D=ST.get('diary',[]),B=loadBirds(),nm=k=>k?B[k].name:'บ้านนก',days={};D.forEach(x=>{const k=new Date(x.t).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});(days[k]=days[k]||[]).push(x)});
+ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ sheet('<h3>📔 ไดอารี่ฮารุกับฮาคุ</h3>'+(D.length?Object.entries(days).map(([d,xs])=>'<p class="dd">'+d+'</p>'+xs.map(x=>'<div class="di"><b>'+esc(nm(x.k))+'</b><span>'+esc(x.x)+'</span><small>'+new Date(x.t).toTimeString().slice(0,5)+'</small></div>').join('')).join(''):'<p class="help">ยังว่างอยู่ เล่นกับนก ฝึกท่า สอนพูด แล้วเรื่องราวจะถูกบันทึกที่นี่</p>'))}
 INIT.home=()=>{const B=loadBirds();ST.set('birds',B);const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const draw=()=>{const B2=loadBirds();ecoBar($('#mEco'),draw);
   $('#mBirds').innerHTML=['c','s'].map(k=>{const d=B2[k],n=needs(d),lv=LV(d);return '<button class="bc" data-k="'+k+'"><div class="pt pt'+k+'">'+BIRD(k,n.length?'norm':'happy','p'+k)+(n.length?'<span class="dot">'+n.length+'</span>':'')+'</div>'
@@ -666,7 +700,7 @@ INIT.home=()=>{const B=loadBirds();ST.set('birds',B);const esc=t=>String(t).repl
   $$('#mBirds .bc').forEach(c=>c.onclick=()=>{ST.set('bCur',c.dataset.k);go('room')});
   const tot=['c','s'].reduce((a,k)=>a+needs(B2[k]).length,0);$('#mHi').textContent=tot?'มี '+tot+' อย่างที่นกต้องการ':'ฮารุกับฮาคุอารมณ์ดี';
   $('#bSnd').textContent=ECO.get().snd?'🔊':'🔇';renderMeta(B2)};
- $('#mGo').onclick=()=>go('room');
+ $('#mGo').onclick=()=>go('room');$('#mDiary').onclick=showDiary;
  $('#bSnd').onclick=()=>{const e=ECO.get();e.snd=e.snd?0:1;ECO.set(e);draw();if(e.snd)chirp('c','talk')};
  draw();const t=setInterval(draw,30000);STOP=()=>clearInterval(t);
  const e=ECO.get();if(e.newDay){e.newDay=0;ECO.set(e);setTimeout(()=>alertish('เช็คอินวันที่ '+e.streak+' +'+e.login+'🪙'),500)}};
@@ -674,11 +708,11 @@ INIT.home=()=>{const B=loadBirds();ST.set('birds',B);const esc=t=>String(t).repl
 IM.cat=img(BIRD('c','norm','g1'));IM.catH=img(BIRD('c','happy','g2'));IM.catS=img(BIRD('c','sleep','g3'));const faceR=s=>s.replace(/(<svg[^>]*>)/,'$1<g transform="translate(200 0) scale(-1 1)">').replace(/<\/svg>$/,'</g></svg>');   // runner heads right
 IM.run=img(faceR(BIRD('s','happy','g4')));IM.runS=img(faceR(BIRD('s','sleep','g5')));
 INIT.start=()=>{const B=loadBirds(),n=['c','s'].reduce((a,k)=>a+needs(B[k]).length,0),e=ECO.get();
- $('#sPic').innerHTML=SCENE({h:new Date(NOW()).getHours(),toys:e.toys,f:50,w:50})+'<div class="pb" style="left:18%">'+BIRD('c','happy','sc')+'</div><div class="pb" style="left:52%">'+BIRD('s','happy','ss')+'</div>';
+ $('#sPic').innerHTML=SCENE({h:new Date(NOW()).getHours(),toys:e.toys,deco:e.deco,owned:e.owned,f:50,w:50})+'<div class="pb" style="left:18%">'+BIRD('c','happy','sc')+'</div><div class="pb" style="left:52%">'+BIRD('s','happy','ss')+'</div>';
  $('#sBirdSt').textContent=n?'🔔 นกต้องการ '+n+' อย่าง':'✓ ฮารุกับฮาคุสบายดี';$('#sMiniSt').textContent='ได้เหรียญอีก '+(PLAY_CAP-e.plays)+' รอบวันนี้ · 🪙 '+e.coin;
  $('#sBird').onclick=()=>go('home');$('#sMini').onclick=()=>go('games')};
 INIT.games=()=>{const e=ECO.get();$('#gSub').textContent='🪙 '+e.coin+' · ได้เหรียญอีก '+(PLAY_CAP-e.plays)+' รอบวันนี้ ไปซื้อของให้นก'};
 INIT.start();
-$('#hBack').onclick=()=>go('start');$('#gBack').onclick=()=>go('start');
+$('#hBack').onclick=()=>go('start');$('#sExit').onclick=()=>{try{parent.__gameExit()}catch(e){}};$('#gBack').onclick=()=>go('start');
 
 </script></body></html>
