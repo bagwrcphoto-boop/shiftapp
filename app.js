@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 73";
+const APP_VERSION = "30 พ.ย. 69 · 74";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -641,7 +641,7 @@ const APP_HTML = [
 ".d.h{background:var(--dayBg);border:var(--dayBorder);box-shadow:var(--dayShadow)}",
 ".d .nn{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center}",
 ".we{color:var(--we)}",
-".d.t .nn{background:var(--accent);color:var(--onAccent);font-weight:700;box-shadow:var(--todayShadow)}",
+".d.t .nn{background:#F0457F;color:#fff;font-weight:700;box-shadow:0 4px 12px #F0457F66}",
 ".d.sel{outline:2px solid var(--accent);outline-offset:-1px}",
 ".d .ps{display:flex;gap:2px}",
 ".d .p{font-size:11px;padding:0 4px;line-height:16px;border-radius:7px}",
@@ -715,6 +715,7 @@ const APP_HTML = [
 ".fchip.on{border-color:var(--accent);background:var(--tint);color:var(--title);font-weight:700}",
 ".together{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
 ".together span{border-radius:12px;padding:5px 10px;font-size:14px;font-weight:600}",
+".together span.we{box-shadow:0 0 0 1.5px #F0457F inset}",
 ".note{font-size:13px;color:var(--sub);text-align:center;margin:6px 0 12px}",
 "/* settings */",
 ".set{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1.5px dashed var(--line);gap:10px}",
@@ -830,7 +831,7 @@ const APP_HTML = [
 "  <div id=\"whoList\"></div>",
 "  <div class=\"card\" id=\"togetherCard\">",
 "    <p class=\"h3\">\u0e2b\u0e22\u0e38\u0e14\u0e15\u0e23\u0e07\u0e01\u0e31\u0e1a\u0e43\u0e04\u0e23</p>",
-"    <p class=\"hello\" style=\"font-size:14px;margin:2px 0 10px\">\u0e41\u0e15\u0e30\u0e0a\u0e37\u0e48\u0e2d\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e27\u0e31\u0e19\u0e2b\u0e22\u0e38\u0e14\u0e17\u0e35\u0e48\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19</p>",
+"    <p class=\"hello\" style=\"font-size:14px;margin:2px 0 10px\">\u0e41\u0e15\u0e30\u0e0a\u0e37\u0e48\u0e2d\u0e44\u0e14\u0e49\u0e16\u0e36\u0e07 3 \u0e04\u0e19 \u0e14\u0e39\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e17\u0e38\u0e01\u0e04\u0e19\u0e2b\u0e22\u0e38\u0e14\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19</p>",
 "    <div class=\"fchips\" id=\"fchips\"></div>",
 "    <div class=\"together\" id=\"together\"></div>",
 "  </div>",
@@ -1319,7 +1320,7 @@ const APP_HTML = [
 "",
 "/* ===== \u0e2a\u0e16\u0e32\u0e19\u0e30 ===== */",
 "const now = () => DATA.preview ? new Date(DATA.today + \"T\" + (DATA.time||\"13:00\") + \":00\") : new Date();",
-"let viewY, viewM, selDay = null, frDay = null, frFriend = null;",
+"let viewY, viewM, selDay = null, frDay = null, FRS = [];   // \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e19\u0e17\u0e35\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01 (\u0e44\u0e14\u0e49\u0e16\u0e36\u0e07 3 \u0e04\u0e19) \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a \"\u0e2b\u0e22\u0e38\u0e14\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19\"",
 "function initView(){",
 "  const n = now(), k = key(n.getFullYear(), n.getMonth()), ks = Object.keys(DATA.months).sort();",
 "  const pick = DATA.months[k] ? k : (ks.find(x=>x>k) || ks[ks.length-1] || k);",
@@ -1764,13 +1765,15 @@ const APP_HTML = [
 "  $(\"whoList\").innerHTML = [\"\u0e0a\",\"\u0e1a\",\"\u0e14\"].map(c=>`<div class=\"who ${SH[c].c}\"><p class=\"h\">${ic(SH[c].i)}${SH[c].n} \u00b7 ${g[c].length} \u0e04\u0e19</p>${g[c].map(tag).join(\"\")||\"-\"}</div>`).join(\"\")",
 "    + `<div class=\"who o\"><p class=\"h\">${ic(\"off\")}\u0e2b\u0e22\u0e38\u0e14 \u00b7 ${g.off.length} \u0e04\u0e19</p>${g.off.map(tag).join(\"\")||\"-\"}</div>`;",
 "  const friends = Object.keys(md.people).filter(n=>n!==DATA.me);",
-"  if (!frFriend || !friends.includes(frFriend)) frFriend = friends[0];",
-"  $(\"fchips\").innerHTML = friends.map((n,i)=>`<button class=\"fchip ${n===frFriend?\"on\":\"\"}\" onclick=\"pickFriend(${i})\">${first(n)}</button>`).join(\"\");",
-"  const me = mine(), fr = md.people[frFriend], both = [];",
-"  for (let d=1; d<=days; d++) if (!sortS(me[d]).length && !sortS(fr[d]).length) both.push(d);",
-"  $(\"together\").innerHTML = both.length ? both.map(d=>`<span class=\"o\">${d} ${MSH[viewM]}</span>`).join(\"\") : `<p class=\"note\" style=\"width:100%\">\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e21\u0e35\u0e27\u0e31\u0e19\u0e2b\u0e22\u0e38\u0e14\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19</p>`;",
+"  FRS = FRS.filter(n => friends.includes(n)); if (!FRS.length) FRS = friends.slice(0, 1);",
+"  $(\"fchips\").innerHTML = friends.map((n,i)=>`<button class=\"fchip ${FRS.includes(n)?\"on\":\"\"}\" onclick=\"pickFriend(${i})\">${first(n)}</button>`).join(\"\");",
+"  const me = mine(), both = [];",
+"  for (let d=1; d<=days; d++) if (!sortS(me[d]).length && FRS.every(n => !sortS(md.people[n][d]).length)) both.push(d);",
+"  const who = FRS.map(first).join(\", \");",
+"  $(\"together\").innerHTML = both.length ? `<p class=\"note\" style=\"width:100%;margin:0\">\u0e09\u0e31\u0e19\u0e01\u0e31\u0e1a ${esc(who)} \u0e2b\u0e22\u0e38\u0e14\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19 ${both.length} \u0e27\u0e31\u0e19</p>` + both.map(d=>{ const w = new Date(viewY, viewM, d).getDay(); return `<span class=\"o${w===0||w===6?\" we\":\"\"}\">${DOWS[w]} ${d} ${MSH[viewM]}</span>`; }).join(\"\") : `<p class=\"note\" style=\"width:100%\">\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e21\u0e35\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e09\u0e31\u0e19\u0e01\u0e31\u0e1a ${esc(who)} \u0e2b\u0e22\u0e38\u0e14\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19\u0e17\u0e38\u0e01\u0e04\u0e19</p>`;",
 "}",
-"function pickFriend(i){ const md = monthData(); frFriend = Object.keys(md.people).filter(n=>n!==DATA.me)[i]; renderFr(); }",
+"function pickFriend(i){ const n = Object.keys(monthData().people).filter(x=>x!==DATA.me)[i];   // \u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e25\u0e37\u0e2d\u0e01/\u0e40\u0e2d\u0e32\u0e2d\u0e2d\u0e01 \u0e44\u0e14\u0e49\u0e16\u0e36\u0e07 3 \u0e04\u0e19",
+"  if (FRS.includes(n)) { if (FRS.length > 1) FRS = FRS.filter(x => x !== n); } else { FRS.push(n); if (FRS.length > 3) FRS.shift(); } renderFr(); }",
 "",
 "/* ===== \u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 ===== */",
 "function renderSet(){",
