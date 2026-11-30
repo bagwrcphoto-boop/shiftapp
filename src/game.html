@@ -229,14 +229,14 @@ canvas{display:block;width:100%;touch-action:none}
 <div class="page" id="catch">
  <div class="bar"><button class="back">‹ กลับ</button><h2>เก็บใส่ตะกร้า</h2></div>
  <div class="stat"><span>⏱ <b id="cT">30</b></span><span id="cL">💗💗💗</span><span>คะแนน <b id="cS">0</b></span></div>
- <div class="area"><canvas id="cC"></canvas><div class="ov" id="cO"><div class="big">เก็บใส่ตะกร้า</div><div>ลากน้องเหมียวซ้าย-ขวา</div><button class="btn" id="cGo">เริ่ม</button></div></div>
+ <div class="area"><canvas id="cC"></canvas><div class="ov" id="cO"><div class="big">เก็บใส่ตะกร้า</div><div>ลากฮารุซ้าย-ขวา</div><button class="btn" id="cGo">เริ่ม</button></div></div>
  <p class="help">☀️⛅🌙🍚💧 = +10 · 💗 วันหยุด = +30 · ☕ กาแฟ = เสียหัวใจ · 🏆 <b id="cB">0</b></p>
 </div>
 
 <div class="page" id="run">
- <div class="bar"><button class="back">‹ กลับ</button><h2>เหมียววิ่ง</h2></div>
+ <div class="bar"><button class="back">‹ กลับ</button><h2>ฮาคุวิ่ง</h2></div>
  <div class="stat"><span>ระยะ <b id="rS">0</b></span><span>🏆 <b id="rB">0</b></span></div>
- <div class="area"><canvas id="rC"></canvas><div class="ov" id="rO"><div class="big">เหมียววิ่ง</div><div>แตะจอเพื่อกระโดด · แตะค้างกระโดดสูง</div><button class="btn" id="rGo">เริ่ม</button></div></div>
+ <div class="area"><canvas id="rC"></canvas><div class="ov" id="rO"><div class="big">ฮาคุวิ่ง</div><div>แตะจอเพื่อกระโดด · แตะค้างกระโดดสูง</div><button class="btn" id="rGo">เริ่ม</button></div></div>
  <p class="help">หลบเข็มฉีดยากับรถเข็น · เก็บหัวใจได้ +50</p>
 </div>
 
@@ -298,12 +298,12 @@ INIT.catch=()=>{const cv=$('#cC'),{x,w,h}=fit(cv,460);let run=false,raf,px=w/2,i
   items.forEach(o=>{o.y+=o.v*dt;x.drawImage(IM[o.k],o.x-22,o.y-22,44,44)});
   const cy=h-58;items=items.filter(o=>{if(o.y>cy-20&&o.y<cy+20&&Math.abs(o.x-px)<42){if(o.k==='coffee'){lives--;flash=300;$('#cL').textContent='💗'.repeat(lives)+'🤍'.repeat(3-lives)}else score+=o.k==='off'?30:10;$('#cS').textContent=score;return false}return o.y<h+30});
   if(flash>0){flash-=dt;x.fillStyle='rgba(255,120,150,.18)';x.fillRect(0,0,w,h)}
-  x.drawImage(flash>0?IM.catS:IM.catH,px-34,cy-20,68,68);x.fillStyle='#fff';x.strokeStyle='#f48fb1';x.lineWidth=3;x.beginPath();x.roundRect?x.roundRect(px-36,cy+26,72,22,[4,4,14,14]):x.rect(px-36,cy+26,72,22);x.fill();x.stroke();
+  x.drawImage(flash>0?IM.catS:IM.catH,px-28,cy-46,56,73);x.fillStyle='#fff';x.strokeStyle='#f48fb1';x.lineWidth=3;x.beginPath();x.roundRect?x.roundRect(px-36,cy+26,72,22,[4,4,14,14]):x.rect(px-36,cy+26,72,22);x.fill();x.stroke();
   if(left<=0||lives<=0)return end();raf=requestAnimationFrame(frame)}
  function end(){run=false;reward(score/20);const b=ST.get('catchB',0);if(score>b){ST.set('catchB',score);$('#cB').textContent=score}
   $('#cO').innerHTML='<div class="big">'+(lives<=0?'กาแฟเยอะไป ☕':'หมดเวลา!')+'</div><div>ได้ '+score+' คะแนน'+(score>b?' · สถิติใหม่ 🎉':'')+'</div><button class="btn" id="cGo">เล่นอีก</button>';$('#cO').classList.remove('hide');$('#cGo').onclick=start}
  function start(){items=[];score=0;lives=3;last=0;spawn=0;flash=0;tEnd=Date.now()+30000;$('#cS').textContent=0;$('#cL').textContent='💗💗💗';$('#cO').classList.add('hide');run=true;raf=requestAnimationFrame(frame)}
- $('#cGo').onclick=start;x.drawImage(IM.catH,px-34,h-78,68,68);STOP=()=>cancelAnimationFrame(raf)};
+ $('#cGo').onclick=start;IM.catH.complete?x.drawImage(IM.catH,px-28,h-104,56,73):IM.catH.onload=()=>x.drawImage(IM.catH,px-28,h-104,56,73);STOP=()=>cancelAnimationFrame(raf)};
 
 /* ---------- 3 runner ---------- */
 INIT.run=()=>{const cv=$('#rC'),{x,w,h}=fit(cv,300);let raf,last=0,y=0,vy=0,hold=false,obs=[],dist=0,sp=.28,next=900,over=false,bg=0;const G=h-46,CW=58;
@@ -317,12 +317,12 @@ INIT.run=()=>{const cv=$('#rC'),{x,w,h}=fit(cv,300);let raf,last=0,y=0,vy=0,hold
   const cx=50,cy=G-y-CW/2+8;
   obs=obs.filter(o=>{o.x-=sp*dt;x.drawImage(IM[o.k],o.x-o.s/2,o.y-o.s/2,o.s,o.s);const hit=Math.abs(o.x-cx)<(o.s/2+CW/2)*.62&&Math.abs(o.y-cy)<(o.s/2+CW/2)*.62;
    if(hit){if(o.k==='off'){dist+=50;return false}over=true}return o.x>-40});
-  x.drawImage(over?IM.catS:IM.cat,cx-CW/2,cy-CW/2,CW,CW);
+  x.drawImage(over?IM.runS:IM.run,cx-CW/2,cy-CW*.75,CW,CW*1.3);
   if(over)return end();raf=requestAnimationFrame(frame)}
  function end(){const s=dist|0,b=ST.get('runB',0);reward(s/60);if(s>b){ST.set('runB',s);$('#rB').textContent=s}
   $('#rO').innerHTML='<div class="big">ชนแล้ว! 😿</div><div>วิ่งได้ '+s+(s>b?' · สถิติใหม่ 🎉':'')+'</div><button class="btn" id="rGo">เล่นอีก</button>';$('#rO').classList.remove('hide');$('#rGo').onclick=start}
  function start(){y=vy=0;obs=[];dist=0;next=700;over=false;last=0;$('#rO').classList.add('hide');raf=requestAnimationFrame(frame)}
- $('#rGo').onclick=start;x.drawImage(IM.cat,21,G-50,58,58);STOP=()=>cancelAnimationFrame(raf)};
+ $('#rGo').onclick=start;IM.run.complete?x.drawImage(IM.run,21,G-67,58,75):IM.run.onload=()=>x.drawImage(IM.run,21,G-67,58,75);STOP=()=>cancelAnimationFrame(raf)};
 
 /* ---------- 4 merge 2048 ---------- */
 const LAD=['water','rice','snack','coffee','sunset','sun','moon','nap','bed','off'];
@@ -657,6 +657,9 @@ INIT.home=()=>{const B=loadBirds();ST.set('birds',B);const esc=t=>String(t).repl
  $('#bSnd').onclick=()=>{const e=ECO.get();e.snd=e.snd?0:1;ECO.set(e);draw();if(e.snd)chirp('c','talk')};
  draw();const t=setInterval(draw,30000);STOP=()=>clearInterval(t);
  const e=ECO.get();if(e.newDay){e.newDay=0;ECO.set(e);setTimeout(()=>alertish('เช็คอินวันที่ '+e.streak+' +'+e.login+'🪙'),500)}};
+/* minigames star the birds: Haru catches, Haku runs */
+IM.cat=img(BIRD('c','norm','g1'));IM.catH=img(BIRD('c','happy','g2'));IM.catS=img(BIRD('c','sleep','g3'));const faceR=s=>s.replace(/(<svg[^>]*>)/,'$1<g transform="translate(200 0) scale(-1 1)">').replace(/<\/svg>$/,'</g></svg>');   // runner heads right
+IM.run=img(faceR(BIRD('s','happy','g4')));IM.runS=img(faceR(BIRD('s','sleep','g5')));
 INIT.start=()=>{const B=loadBirds(),n=['c','s'].reduce((a,k)=>a+needs(B[k]).length,0),e=ECO.get();
  $('#sPic').innerHTML=SCENE({h:new Date(NOW()).getHours(),toys:e.toys,f:50,w:50})+'<div class="pb" style="left:18%">'+BIRD('c','happy','sc')+'</div><div class="pb" style="left:52%">'+BIRD('s','happy','ss')+'</div>';
  $('#sBirdSt').textContent=n?'🔔 นกต้องการ '+n+' อย่าง':'✓ ฮารุกับฮาคุสบายดี';$('#sMiniSt').textContent='ได้เหรียญอีก '+(PLAY_CAP-e.plays)+' รอบวันนี้ · 🪙 '+e.coin;

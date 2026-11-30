@@ -60,6 +60,8 @@ body.gaming{overflow:hidden;height:100vh}
 .cute{display:inline-flex;flex:0 0 auto}.cute svg{width:100%;height:100%;display:block}
 .d .ics{display:flex;margin-top:1px}.d .ics .cute+.cute{margin-left:-4px}
 .d{position:relative}.d .pin{position:absolute;top:2px;right:2px;width:13px;height:13px}
+.rwb{position:absolute;top:2px;left:3px;width:14px;height:14px;border-radius:50%;background:#F0457F;color:#fff;font-size:10px;font-weight:800;line-height:14px;text-align:center}
+.rwi{flex:none;width:30px;height:30px;border-radius:50%;background:#F0457F;color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}
 .d.lb{box-shadow:inset 0 -4px 0 #7FD3A0}.d .ab{font-size:11px;font-weight:700;letter-spacing:.5px;line-height:12px;margin-top:-1px;color:var(--title)}.d .ab.lvt{color:#C2477D}.d .ab i{font-style:normal}.d .ab .ric{color:#2F7BE0}.d .ab .rmb{color:#E8742A}.d .ab .rmd{color:#23A05A}
 .rolek{flex:0 0 100%;display:flex;gap:10px;justify-content:center;font-size:12px;font-weight:600;margin-top:8px;color:var(--sub)}.rolek b{font-weight:800}
 .lvb{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.lvb button{border:1.5px solid var(--line);background:none;border-radius:12px;padding:6px 12px;font:inherit;font-size:14px;color:var(--text)}.lvb button.on{background:#FFE1EA;border-color:#F48FB1;color:#B23A68;font-weight:700}
@@ -205,6 +207,7 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
   <div style="margin-bottom:14px"><p class="hello" id="hello"></p><h1 class="big">ตารางเวรของฉัน</h1></div>
   <div class="card hero" id="hero"></div>
   <div class="card" id="todayNote" style="display:none"></div>
+  <div class="card" id="rwNote" style="display:none"></div>
   <div class="card" id="brkNote" style="display:none"></div>
   <div class="card" id="careCard" style="display:none"></div>
   <div class="card" id="calCard">
@@ -406,6 +409,16 @@ const HOL_YEAR = {
   2027: {"2-21":"วันมาฆบูชา","2-22":"ชดเชยวันมาฆบูชา","5-3":"ชดเชยวันแรงงาน","5-20":"วันวิสาขบูชา","7-18":"วันอาสาฬหบูชา","7-19":"วันเข้าพรรษา · ชดเชยอาสาฬหบูชา","10-25":"ชดเชยวันปิยมหาราช","12-6":"ชดเชยวันพ่อแห่งชาติ"}};
 const LEAVES = ["พักผ่อน","ป่วย","กิจ"];
 const leaveOf = dt => (DATA.leave||{})[dk(dt)] || null;
+/* พักไม่พอ: ทำติดกัน 16 ชม.ขึ้นไป (เช่น ดึก→เช้า, บ่าย→ดึก) หรือทำงาน 6 วันติดไม่มีวันหยุด → { "YYYY-MM-DD": "ข้อความ" } */
+function restWarn(){
+  const W = {}, nm = cs => cs.map(c=>SH[c].n.replace("เวร","")).join(" → ");
+  for (const b of myBlocks()) { const h = (b.en - b.st) / 36e5; if (h >= 16) W[dk(b.st)] = `ทำติดกัน ${h} ชม. (${nm(b.cs)})`; }
+  let run = 0, last = null;
+  for (const x of allMyShifts()) { const d0 = new Date(x.st.getFullYear(), x.st.getMonth(), x.st.getDate());
+    if (last && +d0 === +last) continue; run = last && d0 - last === 864e5 ? run + 1 : 1; last = d0;
+    if (run === 6) W[dk(d0)] = (W[dk(d0)] ? W[dk(d0)] + " · " : "") + "ทำงาน 6 วันติด ไม่มีวันหยุด"; }
+  return W;
+}
 function longBreaks(){      // หยุดติดกัน 3 วันขึ้นไป (นับข้ามเดือนได้ ถ้ามีตารางทั้งสองเดือน)
   const R = []; let run = null;
   for (const k of Object.keys(DATA.months).sort()){
@@ -506,6 +519,10 @@ function renderHero(){
     h = `<div><p class="when">เวรถัดไป · ${when}</p><p class="what">${nm(nxt)}</p>${rp(nxt)}<p class="time">${tm(nxt)}</p><span class="cd">${ic("alarm")}อีก ${dur(nxt.st-n)}</span></div>${orb(nxt)}`;
   } else h = `<div><p class="when">ยังไม่มีเวรข้างหน้า</p><p class="what">พักผ่อนเยอะๆ นะ</p><p class="time">อัปรูปตารางเดือนใหม่ได้เลย</p></div><div class="orb">${cute("off",44)}</div>`;
   $("hero").innerHTML = h;
+  const t0 = dk(n), rw = Object.entries(restWarn()).filter(([k]) => k >= t0).sort()[0], rn = $("rwNote");   // พักไม่พอ ครั้งถัดไป
+  rn.style.display = rw && (new Date(rw[0]) - n) < 14 * 864e5 ? "" : "none";
+  if (rw) { const dt = new Date(rw[0] + "T00:00"), dd = dayDiff(n, dt);
+    rn.innerHTML = `<div class="notecard"><span class="rwi">!</span><div><p class="h3" style="font-size:15px">${dd===0?"วันนี้":dd===1?"พรุ่งนี้":`${DOWF[dt.getDay()]} ${dt.getDate()} ${MSH[dt.getMonth()]}`} พักไม่พอ</p><p class="t">${rw[1]} · นอนพักให้เต็มที่ก่อนนะ</p></div></div>`; }
   const lb = longBreaks().find(r => r.en >= new Date(n.getFullYear(), n.getMonth(), n.getDate())), bn = $("brkNote");   // นับถอยหลังวันหยุดยาว
   bn.style.display = lb ? "" : "none";
   if (lb){ const dd = dayDiff(n, lb.st), f = dt => `${dt.getDate()} ${MSH[dt.getMonth()]}`;
@@ -545,7 +562,7 @@ function countMonth(me, days){
 const chipsHTML = k => `<span class="chip m">${ic("sun")}เช้า ${k.c["ช"]}</span><span class="chip a">${ic("sunset")}บ่าย ${k.c["บ"]}</span><span class="chip n">${ic("moon")}ดึก ${k.c["ด"]}</span><span class="chip o">${ic("off")}หยุด ${k.off}</span>`;
 let LB = [];
 function renderCal(){
-  LB = longBreaks();
+  LB = longBreaks(); const RW = restWarn();
   const md = monthData(), me = mine(), f = firstDow(), days = daysIn();
   $("calTitle").textContent = `${MONTHS[viewM]} ${viewY+543}`;
   const oth = (dt, dir, lab) => {                       // วันของเดือนก่อน/ถัดไปเติมช่องว่าง (จาง) แตะแล้วไปเดือนนั้น
@@ -562,7 +579,7 @@ function renderCal(){
     const rl = ((md && md.roles && md.roles[DATA.me]) || {})[d] || [];   // หน้าที่: ฟ้า In charge / ส้ม member / เขียว med
     const lvT = leaveOf(new Date(viewY, viewM, d)) ? "ลา" : "", ab = s.map((c, i) => rl[i] ? `<i class="r${rl[i]}">${c}</i>` : c).join("") + (s.length && lvT ? " " : "") + lvT;   // ตัวย่อเวรใต้ไอคอน เช่น ชด บด
     const lb = LB.some(r => new Date(viewY, viewM, d) >= r.st && new Date(viewY, viewM, d) <= r.en);
-    h += `<div class="d ${s.length?"h":""} ${lb?"lb":""} ${holOf(viewY,viewM,d)?"hol":""} ${isToday(d)?"t":""} ${past&&!isToday(d)?"past":""} ${selDay===d?"sel":""}" onclick="openDay(${d})"><span class="nn ${we?"we":""}">${d}</span>${ps}${ab?`<span class="ab${lvT?" lvt":""}">${ab}</span>`:""}${pin}</div>`;
+    h += `<div class="d ${s.length?"h":""} ${lb?"lb":""} ${holOf(viewY,viewM,d)?"hol":""} ${isToday(d)?"t":""} ${past&&!isToday(d)?"past":""} ${selDay===d?"sel":""}" onclick="openDay(${d})"><span class="nn ${we?"we":""}">${d}</span>${RW[dk(new Date(viewY, viewM, d))] ? `<span class="rwb">!</span>` : ""}${ps}${ab?`<span class="ab${lvT?" lvt":""}">${ab}</span>`:""}${pin}</div>`;
   }
   for (let i = 0, n = (7 - (f + days) % 7) % 7; i < n; i++) h += oth(new Date(viewY, viewM, days + 1 + i), 1, i === 0);
   $("days").innerHTML = h;
