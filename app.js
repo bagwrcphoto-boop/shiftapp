@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 69";
+const APP_VERSION = "30 พ.ย. 69 · 70";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -2480,8 +2480,12 @@ function drawLarge(d, now, I, T, sz) {
   const ch = (gH - (rows - 1) * gap) / rows;
   const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const drawDay = (dt, i, other, lab) => {                // other = วันของเดือนก่อน/ถัดไปที่เติมช่องว่าง (จางลง)
-    const md = d.months[key(dt.getFullYear(), dt.getMonth())]; if (!md) return;
+    const md = d.months[key(dt.getFullYear(), dt.getMonth())];
     const day = dt.getDate(), x = P + (i % 7) * (cw + gap), yy = gTop + Math.floor(i / 7) * (ch + gap);
+    if (!md) {                                         // เดือนข้าง ๆ ที่ยังไม่อัปตาราง: ช่องจาง มีแค่เลขวัน ให้ปฏิทินต่อกัน
+      cell(c, T, x, yy, cw, ch, 9, CA(T.card, T.dark ? 0.08 : 0.5));
+      tx(c, lab ? `${day} ${TH_MON[dt.getMonth()]}` : day, x + 4, yy + 1, cw - 6, 12, F("SemiBold", lab ? 8 : 9.5), CA(T.text, 0.4));
+      tx(c, "–", x, yy + ch / 2 - 7, cw, 14, F("Medium", 11), CA(T.sub, 0.35), "center"); return; }
     const s = sortS((md.people[d.me] || {})[day]), past = dt < t0, today = +dt === +t0;
     cell(c, T, x, yy, cw, ch, 9, shiftBg(T, s)); if (!other || today) shiftEdge(c, T, s, x, yy, cw, ch, 9);   // เดือนข้าง ๆ ไม่มีขอบสี
     const isz = Math.min(cw * 0.52, ch * 0.46, 24);
