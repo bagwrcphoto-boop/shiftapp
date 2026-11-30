@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 74";
+const APP_VERSION = "30 พ.ย. 69 · 75";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -509,7 +509,7 @@ async function scheduleAll(d) {
   }
 }
 // ---------------- ดูแลตัวเองช่วงเวร: ดื่มน้ำ / กินข้าว / เตรียมเวรดึก / ไปนอน ----------------
-const CARE_DEF = { water: true, waterH: 2, meal: true, night: true, coffee: false, sleep: true };
+const CARE_DEF = { water: true, waterH: 2, meal: true, night: true, coffee: false, sleep: true, rest: true };
 const careOf = d => Object.assign({}, CARE_DEF, (d.settings || {}).care || {});
 const MEAL_AT = { "ช": 4, "บ": 4, "ด": 3 };        // ชั่วโมงหลังเริ่มเวร: เช้า 12:00, บ่าย 20:00, ดึก 03:00
 function careItems(d, all, now) {
@@ -528,7 +528,7 @@ function careItems(d, all, now) {
     if (c.meal) b.cs.forEach((x, i) => { const t = S + i * 8 * 36e5 + MEAL_AT[x] * 36e5;
       add(new Date(t), `m-${t}`, x === "ด" ? "🍙 ได้เวลากินอะไรหน่อย" : "🍚 ได้เวลากินข้าวแล้ว", x === "ด" ? "ครึ่งเวรดึกแล้ว ทานของว่างหรือมื้อเล็กๆ นะ" : "อย่าลืมกินข้าว ดื่มน้ำด้วยนะ"); });
     if (c.sleep && b.cs[b.cs.length - 1] === "ด") add(new Date(E), `slp-${tag}`, "🛌 เลิกเวรแล้ว", "กลับไปนอนพักเลยนะ เก่งมากวันนี้");
-    if (E - S >= 16 * 36e5) { const d0 = new Date(S); d0.setHours(0, 0, 0, 0);   // พักไม่พอ: เตือน 2 ทุ่มคืนก่อน
+    if (c.rest && E - S >= 16 * 36e5) { const d0 = new Date(S); d0.setHours(0, 0, 0, 0);   // พักไม่พอ: เตือน 2 ทุ่มคืนก่อน
       add(new Date(d0.getTime() - 4 * 36e5), `rest-${tag}`, `⚠️ พรุ่งนี้ทำติดกัน ${(E - S) / 36e5} ชม.`, "คืนนี้นอนเร็วหน่อย เตรียมน้ำกับของว่างไปด้วยนะ"); }
   }
   return out.sort((a, b) => a.at - b.at);
@@ -649,7 +649,8 @@ const APP_HTML = [
 ".cute{display:inline-flex;flex:0 0 auto}.cute svg{width:100%;height:100%;display:block}",
 ".d .ics{display:flex;margin-top:1px}.d .ics .cute+.cute{margin-left:-4px}",
 ".d{position:relative}.d .pin{position:absolute;top:2px;right:2px;width:13px;height:13px}",
-".rwb{position:absolute;top:2px;left:3px;width:14px;height:14px;border-radius:50%;background:#F0457F;color:#fff;font-size:10px;font-weight:800;line-height:14px;text-align:center}",
+".chgb{position:absolute;top:-6px;right:-3px;background:#F0457F;color:#fff;font-size:8.5px;font-weight:800;line-height:1;padding:2px 4px;border-radius:7px;box-shadow:0 1px 4px #0002}",
+".rwb{position:absolute;top:-5px;left:-3px;box-shadow:0 1px 4px #0002;width:14px;height:14px;border-radius:50%;background:#F0457F;color:#fff;font-size:10px;font-weight:800;line-height:14px;text-align:center}",
 ".rwi{flex:none;width:30px;height:30px;border-radius:50%;background:#F0457F;color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}",
 ".d.lb{box-shadow:inset 0 -4px 0 #7FD3A0}.d .ab{font-size:11px;font-weight:700;letter-spacing:.5px;line-height:12px;margin-top:-1px;color:var(--title)}.d .ab.lvt{color:#C2477D}.d .ab i{font-style:normal}.d .ab .ric{color:#2F7BE0}.d .ab .rmb{color:#E8742A}.d .ab .rmd{color:#23A05A}",
 ".rolek{flex:0 0 100%;display:flex;gap:10px;justify-content:center;font-size:12px;font-weight:600;margin-top:8px;color:var(--sub)}.rolek b{font-weight:800}",
@@ -862,6 +863,7 @@ const APP_HTML = [
 "    <div class=\"set\"><span class=\"l\"><span class=\"ci\" data-c=\"nap\"></span>\u0e15\u0e31\u0e27\u0e0a\u0e48\u0e27\u0e22\u0e19\u0e2d\u0e19\u0e01\u0e48\u0e2d\u0e19\u0e40\u0e27\u0e23\u0e14\u0e36\u0e01</span><div class=\"sw\" id=\"cNight\" onclick=\"this.classList.toggle('on');saveSettings()\"></div></div>",
 "    <div class=\"set\"><span class=\"l\"><span class=\"ci\" data-c=\"coffee\"></span>\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e07\u0e14\u0e01\u0e32\u0e41\u0e1f\u0e01\u0e48\u0e2d\u0e19\u0e40\u0e27\u0e23\u0e14\u0e36\u0e01</span><div class=\"sw\" id=\"cCoffee\" onclick=\"this.classList.toggle('on');saveSettings()\"></div></div>",
 "    <div class=\"set\"><span class=\"l\"><span class=\"ci\" data-c=\"bed\"></span>\u0e40\u0e25\u0e34\u0e01\u0e40\u0e27\u0e23\u0e14\u0e36\u0e01 \u2192 \u0e40\u0e15\u0e37\u0e2d\u0e19\u0e44\u0e1b\u0e19\u0e2d\u0e19</span><div class=\"sw\" id=\"cSleep\" onclick=\"this.classList.toggle('on');saveSettings()\"></div></div>",
+"    <div class=\"set\"><span class=\"l\"><span class=\"rwi\" style=\"width:26px;height:26px;font-size:15px\">!</span>\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e1e\u0e31\u0e01\u0e44\u0e21\u0e48\u0e1e\u0e2d (\u0e17\u0e33\u0e15\u0e34\u0e14 16 \u0e0a\u0e21. / 6 \u0e27\u0e31\u0e19\u0e15\u0e34\u0e14)</span><div class=\"sw\" id=\"cRest\" onclick=\"this.classList.toggle('on');saveSettings();renderAll()\"></div></div>",
 "    <p class=\"note\" style=\"margin-top:6px\">\u0e01\u0e34\u0e19\u0e02\u0e49\u0e32\u0e27: \u0e40\u0e27\u0e23\u0e40\u0e0a\u0e49\u0e32 12:00 \u00b7 \u0e1a\u0e48\u0e32\u0e22 20:00 \u00b7 \u0e14\u0e36\u0e01 03:00<br>\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e0a\u0e48\u0e27\u0e07\u0e17\u0e35\u0e48\u0e21\u0e35\u0e40\u0e27\u0e23 \u0e27\u0e31\u0e19\u0e2b\u0e22\u0e38\u0e14\u0e44\u0e21\u0e48\u0e40\u0e15\u0e37\u0e2d\u0e19</p>",
 "  </div>",
 "  <div class=\"card\">",
@@ -1272,6 +1274,7 @@ const APP_HTML = [
 "const leaveOf = dt => (DATA.leave||{})[dk(dt)] || null;",
 "/* \u0e1e\u0e31\u0e01\u0e44\u0e21\u0e48\u0e1e\u0e2d: \u0e17\u0e33\u0e15\u0e34\u0e14\u0e01\u0e31\u0e19 16 \u0e0a\u0e21.\u0e02\u0e36\u0e49\u0e19\u0e44\u0e1b (\u0e40\u0e0a\u0e48\u0e19 \u0e14\u0e36\u0e01\u2192\u0e40\u0e0a\u0e49\u0e32, \u0e1a\u0e48\u0e32\u0e22\u2192\u0e14\u0e36\u0e01) \u0e2b\u0e23\u0e37\u0e2d\u0e17\u0e33\u0e07\u0e32\u0e19 6 \u0e27\u0e31\u0e19\u0e15\u0e34\u0e14\u0e44\u0e21\u0e48\u0e21\u0e35\u0e27\u0e31\u0e19\u0e2b\u0e22\u0e38\u0e14 \u2192 { \"YYYY-MM-DD\": \"\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\" } */",
 "function restWarn(){",
+"  if (!careS().rest) return {};",
 "  const W = {}, nm = cs => cs.map(c=>SH[c].n.replace(\"\u0e40\u0e27\u0e23\",\"\")).join(\" \u2192 \");",
 "  for (const b of myBlocks()) { const h = (b.en - b.st) / 36e5; if (h >= 16) W[dk(b.st)] = `\u0e17\u0e33\u0e15\u0e34\u0e14\u0e01\u0e31\u0e19 ${h} \u0e0a\u0e21. (${nm(b.cs)})`; }",
 "  let run = 0, last = null;",
@@ -1424,7 +1427,7 @@ const APP_HTML = [
 "let LB = [];",
 "function renderCal(){",
 "  LB = longBreaks(); const RW = restWarn();",
-"  const md = monthData(), me = mine(), f = firstDow(), days = daysIn();",
+"  const md = monthData(), me = mine(), f = firstDow(), days = daysIn(), CHG = md && md.chg && Date.now() - md.chg.at < 7 * 864e5 ? md.chg.days : [];",
 "  $(\"calTitle\").textContent = `${MONTHS[viewM]} ${viewY+543}`;",
 "  const oth = (dt, dir, lab) => {                       // \u0e27\u0e31\u0e19\u0e02\u0e2d\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e01\u0e48\u0e2d\u0e19/\u0e16\u0e31\u0e14\u0e44\u0e1b\u0e40\u0e15\u0e34\u0e21\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 (\u0e08\u0e32\u0e07) \u0e41\u0e15\u0e30\u0e41\u0e25\u0e49\u0e27\u0e44\u0e1b\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e19\u0e31\u0e49\u0e19",
 "    const m2 = DATA.months[`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,\"0\")}`], s = sortS(((m2 && m2.people[DATA.me]) || {})[dt.getDate()]);",
@@ -1440,7 +1443,7 @@ const APP_HTML = [
 "    const rl = ((md && md.roles && md.roles[DATA.me]) || {})[d] || [];   // \u0e2b\u0e19\u0e49\u0e32\u0e17\u0e35\u0e48: \u0e1f\u0e49\u0e32 In charge / \u0e2a\u0e49\u0e21 member / \u0e40\u0e02\u0e35\u0e22\u0e27 med",
 "    const lvT = leaveOf(new Date(viewY, viewM, d)) ? \"\u0e25\u0e32\" : \"\", ab = s.map((c, i) => rl[i] ? `<i class=\"r${rl[i]}\">${c}</i>` : c).join(\"\") + (s.length && lvT ? \" \" : \"\") + lvT;   // \u0e15\u0e31\u0e27\u0e22\u0e48\u0e2d\u0e40\u0e27\u0e23\u0e43\u0e15\u0e49\u0e44\u0e2d\u0e04\u0e2d\u0e19 \u0e40\u0e0a\u0e48\u0e19 \u0e0a\u0e14 \u0e1a\u0e14",
 "    const lb = LB.some(r => new Date(viewY, viewM, d) >= r.st && new Date(viewY, viewM, d) <= r.en);",
-"    h += `<div class=\"d ${s.length?\"h\":\"\"} ${lb?\"lb\":\"\"} ${holOf(viewY,viewM,d)?\"hol\":\"\"} ${isToday(d)?\"t\":\"\"} ${past&&!isToday(d)?\"past\":\"\"} ${selDay===d?\"sel\":\"\"}\" onclick=\"openDay(${d})\"><span class=\"nn ${we?\"we\":\"\"}\">${d}</span>${RW[dk(new Date(viewY, viewM, d))] ? `<span class=\"rwb\">!</span>` : \"\"}${ps}${ab?`<span class=\"ab${lvT?\" lvt\":\"\"}\">${ab}</span>`:\"\"}${pin}</div>`;",
+"    h += `<div class=\"d ${s.length?\"h\":\"\"} ${lb?\"lb\":\"\"} ${holOf(viewY,viewM,d)?\"hol\":\"\"} ${isToday(d)?\"t\":\"\"} ${past&&!isToday(d)?\"past\":\"\"} ${selDay===d?\"sel\":\"\"}\" onclick=\"openDay(${d})\"><span class=\"nn ${we?\"we\":\"\"}\">${d}</span>${RW[dk(new Date(viewY, viewM, d))] ? `<span class=\"rwb\">!</span>` : \"\"}${CHG.includes(d) ? `<span class=\"chgb\">\u0e43\u0e2b\u0e21\u0e48</span>` : \"\"}${ps}${ab?`<span class=\"ab${lvT?\" lvt\":\"\"}\">${ab}</span>`:\"\"}${pin}</div>`;",
 "  }",
 "  for (let i = 0, n = (7 - (f + days) % 7) % 7; i < n; i++) h += oth(new Date(viewY, viewM, days + 1 + i), 1, i === 0);",
 "  $(\"days\").innerHTML = h;",
@@ -1788,10 +1791,10 @@ const APP_HTML = [
 "  document.querySelectorAll(\".ci[data-c]\").forEach(el => { if (!el.innerHTML) el.innerHTML = cute(el.dataset.c, 26); });",
 "  const c = careS();",
 "  $(\"setAutoDark\").classList.toggle(\"on\", DATA.settings.autoDark !== false);",
-"  for (const [id, k] of [[\"cWater\",\"water\"],[\"cMeal\",\"meal\"],[\"cNight\",\"night\"],[\"cCoffee\",\"coffee\"],[\"cSleep\",\"sleep\"]]) $(id).classList.toggle(\"on\", !!c[k]);",
+"  for (const [id, k] of [[\"cWater\",\"water\"],[\"cMeal\",\"meal\"],[\"cNight\",\"night\"],[\"cCoffee\",\"coffee\"],[\"cSleep\",\"sleep\"],[\"cRest\",\"rest\"]]) $(id).classList.toggle(\"on\", !!c[k]);",
 "  $(\"cWaterH\").value = String(c.waterH);",
 "}",
-"const careS = () => Object.assign({water:true, waterH:2, meal:true, night:true, coffee:false, sleep:true}, DATA.settings.care || {});",
+"const careS = () => Object.assign({water:true, waterH:2, meal:true, night:true, coffee:false, sleep:true, rest:true}, DATA.settings.care || {});",
 "function saveSettings(){",
 "  DATA.settings.notify = +$(\"setNotify\").value;",
 "  DATA.settings.autoDark = $(\"setAutoDark\").classList.contains(\"on\");",
@@ -1799,7 +1802,7 @@ const APP_HTML = [
 "  DATA.settings.eve = $(\"setEve\").classList.contains(\"on\");",
 "  DATA.settings.ai = $(\"setAI\").value;",
 "  DATA.settings.care = {water:$(\"cWater\").classList.contains(\"on\"), waterH:+$(\"cWaterH\").value, meal:$(\"cMeal\").classList.contains(\"on\"),",
-"    night:$(\"cNight\").classList.contains(\"on\"), coffee:$(\"cCoffee\").classList.contains(\"on\"), sleep:$(\"cSleep\").classList.contains(\"on\")};",
+"    night:$(\"cNight\").classList.contains(\"on\"), coffee:$(\"cCoffee\").classList.contains(\"on\"), sleep:$(\"cSleep\").classList.contains(\"on\"), rest:$(\"cRest\").classList.contains(\"on\")};",
 "  send(\"saveSettings\", DATA.settings); toast(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e41\u0e25\u0e49\u0e27\");",
 "}",
 "",
@@ -2011,6 +2014,7 @@ const APP_HTML = [
 "  if (!prev) { toast(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e27\u0e23\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e43\u0e2b\u0e21\u0e48\u0e41\u0e25\u0e49\u0e27\"); return; }",
 "  const ch = monthDiff(prev, DATA.months[k], r.year, r.month);",
 "  if (!ch.length) { toastUndo(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e41\u0e25\u0e49\u0e27 \u00b7 \u0e40\u0e27\u0e23\u0e40\u0e2b\u0e21\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e34\u0e21\u0e17\u0e38\u0e01\u0e27\u0e31\u0e19\", undo); return; }",
+"  DATA.months[k].chg = {at: Date.now(), days: ch.map(c => c.d)}; send(\"saveMonth\", {key:k, month:DATA.months[k]}); renderAll();   // \u0e08\u0e38\u0e14\u0e1a\u0e2d\u0e01\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e40\u0e1e\u0e34\u0e48\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19 7 \u0e27\u0e31\u0e19",
 "  showDiff(ch, r.year, r.month, undo);",
 "}",
 "/* \u0e2d\u0e31\u0e1b\u0e15\u0e32\u0e23\u0e32\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e34\u0e21\u0e0b\u0e49\u0e33 \u2192 \u0e2a\u0e23\u0e38\u0e1b\u0e27\u0e48\u0e32\u0e40\u0e27\u0e23\u0e27\u0e31\u0e19\u0e44\u0e2b\u0e19\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19 (\u0e15\u0e32\u0e23\u0e32\u0e07\u0e21\u0e31\u0e01\u0e41\u0e01\u0e49\u0e01\u0e25\u0e32\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19) */",
