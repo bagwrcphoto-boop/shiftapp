@@ -17,6 +17,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .blob{position:absolute;border-radius:50%;opacity:.85}
 .page{display:none;animation:fade .25s ease}
 .page.on{display:block}
+.dfl{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}.dfr{display:grid;grid-template-columns:56px 1fr 18px 1fr;align-items:center;gap:6px;background:var(--dayBg);border:var(--dayBorder);border-radius:14px;padding:8px 10px}.dfr.past{opacity:.55}.dfr b{font-size:14px}.dfr i{font-style:normal;opacity:.6;text-align:center}.dfa,.dfb{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.dfa{opacity:.6}.dfa small,.dfb small{font-size:12px}.dfb small{font-weight:700}
 body.gaming{overflow:hidden;height:100vh}
 #gameFrame{display:block;width:100%;height:560px;border:0;border-radius:24px;background:#fbeef5}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -1390,8 +1391,34 @@ function confirmParsed(){
   send("saveMonth", {key:k, month:DATA.months[k]});
   trades().filter(t=>t.date.startsWith(k)).forEach(t=>applyTrade(t));   // ตารางใหม่ยังไม่รวมซื้อ-ขาย → ใส่ซ้ำ (ซ้ำได้ ไม่เพี้ยน)
   viewY = r.year; viewM = r.month-1; closeSheet(); renderAll();
-  if (prev) toastUndo("บันทึกทับเดือนเดิมแล้ว", () => { DATA.months[k] = prev; send("restoreMonth", {key:k, month:prev}); renderAll(); toast("คืนค่าเดิมแล้ว"); });
-  else toast("บันทึกเวรเดือนใหม่แล้ว");
+  const undo = () => { DATA.months[k] = prev; send("restoreMonth", {key:k, month:prev}); renderAll(); toast("คืนค่าเดิมแล้ว"); };
+  if (!prev) { toast("บันทึกเวรเดือนใหม่แล้ว"); return; }
+  const ch = monthDiff(prev, DATA.months[k], r.year, r.month);
+  if (!ch.length) { toastUndo("บันทึกแล้ว · เวรเหมือนเดิมทุกวัน", undo); return; }
+  showDiff(ch, r.year, r.month, undo);
+}
+/* อัปตารางเดือนเดิมซ้ำ → สรุปว่าเวรวันไหนเปลี่ยน (ตารางมักแก้กลางเดือน) */
+function monthDiff(a, b, y, m){
+  const pa = a.people[DATA.me] || {}, pb = b.people[DATA.me] || {}, ra = (a.roles||{})[DATA.me] || {}, rb = (b.roles||{})[DATA.me] || {}, out = [];
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++){
+    const sa = sortS(pa[d]).join(""), sb = sortS(pb[d]).join(""), xa = (ra[d]||[]).join(), xb = (rb[d]||[]).join();
+    if (sa !== sb) out.push({d, from:sa, to:sb});
+    else if (sa && xa !== xb) out.push({d, from:sa, to:sb, role:[ra[d]||[], rb[d]||[]]});
+  }
+  return out;
+}
+function showDiff(ch, y, m, undo){
+  const nm = s => s ? sortS(s).map(c=>SH[c].n).join(" + ") : "หยุด";
+  const ics = s => s ? sortS(s).map(c=>cute(SH[c].k, 18)).join("") : cute("off", 16);
+  const RN = {ic:"In charge", mb:"member", md:"med"}, rn = r => r.length ? r.map(x=>RN[x]||x).join(", ") : "ไม่มีหน้าที่";
+  const rows = ch.map(c => { const dt = new Date(y, m-1, c.d), past = dt < new Date(new Date().toDateString());
+    return `<div class="dfr${past?" past":""}"><b>${DOWS[dt.getDay()]} ${c.d}</b><span class="dfa">${ics(c.from)}<small>${c.role ? rn(c.role[0]) : nm(c.from)}</small></span><i>→</i><span class="dfb">${ics(c.to)}<small>${c.role ? rn(c.role[1]) : nm(c.to)}</small></span></div>`; }).join("");
+  $("sheet").innerHTML = `<div class="grab"></div><h2 class="big" style="font-size:22px">เวรเปลี่ยน ${ch.length} วัน</h2>
+    <p class="hello" style="margin:2px 0 10px">${MONTHS[m-1]} ${y+543} · เทียบกับตารางที่บันทึกไว้ก่อนหน้า</p>
+    <div class="dfl">${rows}</div>
+    <div class="grid2" style="margin-top:14px"><button class="btn" id="dfUndo">ย้อนกลับ</button><button class="btn main" onclick="closeSheet()">${ic("check")}โอเค</button></div>`;
+  $("dfUndo").onclick = () => { closeSheet(); undo(); };
+  openSheet();
 }
 function toastUndo(t, fn){ const el = $("toast"); el.innerHTML = ic("check") + t + '<button class="undo">ย้อนกลับ</button>'; el.querySelector(".undo").onclick = () => { clearTimeout(tt); fn(); }; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(()=>el.classList.remove("on"), 7000); }
 

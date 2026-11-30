@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 68";
+const APP_VERSION = "30 พ.ย. 69 · 69";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -61,7 +61,8 @@ function backupDir(ic) { const dir = ic.joinPath(ic.documentsDirectory(), "shift
 function backupData(d) {
   const ic = icloudFm(); if (!ic) return;
   try {
-    const dir = backupDir(ic), txt = JSON.stringify(Object.assign({}, d, { backupAt: new Date().toISOString() }));
+    let game = null; try { if (fm.fileExists(GAME_FILE)) game = JSON.parse(fm.readString(GAME_FILE)); } catch (e) {}   // ข้อมูลเกมนกไปด้วย
+    const dir = backupDir(ic), txt = JSON.stringify(Object.assign({}, d, { game, backupAt: new Date().toISOString() }));
     ic.writeString(ic.joinPath(dir, "latest.json"), txt);
     ic.writeString(ic.joinPath(dir, `backup-${new Date().toISOString().slice(0, 10)}.json`), txt);   // วันละไฟล์ เก็บ 14 วันล่าสุด
     const old = ic.listContents(dir).filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
@@ -74,11 +75,12 @@ async function readBackup() {
     if (!ic.isFileDownloaded(f)) await ic.downloadFileFromiCloud(f);
     const d = JSON.parse(ic.readString(f)); return d && d.months ? d : null; } catch (e) { return null; }
 }
+function restoreGame(b) { if (b.game) try { fm.writeString(GAME_FILE, JSON.stringify(b.game)); } catch (e) {} delete b.game; }
 // เปิดแอปครั้งแรกบนเครื่องใหม่/ลงใหม่ → กู้จาก iCloud อัตโนมัติ
 async function restoreIfEmpty() {
   if (fm.fileExists(FILE)) return false;
   const b = await readBackup(); if (!b) return false;
-  delete b.backupAt; fm.writeString(FILE, JSON.stringify(b)); return true;
+  restoreGame(b); delete b.backupAt; fm.writeString(FILE, JSON.stringify(b)); return true;
 }
 function getKey(ai) {
   if (ai === "claude") return Keychain.contains(K_CLAUDE) ? Keychain.get(K_CLAUDE) : CLAUDE_KEY.trim();
@@ -599,7 +601,9 @@ async function runApp() {
       let s = {}; try { if (fm.fileExists(GAME_FILE)) s = JSON.parse(fm.readString(GAME_FILE)); } catch (e) { console.log("game: " + e); }
       await call(`openGame(${js(GAME_HTML)}, ${js(s)})`); return;
     } else if (m.type === "saveGame") {
-      fm.writeString(GAME_FILE, String(m.payload)); return;
+      fm.writeString(GAME_FILE, String(m.payload));
+      if (Date.now() - (globalThis.__gameBk || 0) > 10 * 6e4) { globalThis.__gameBk = Date.now(); backupData(d); }   // เกมเซฟถี่ สำรอง iCloud ไม่เกินทุก 10 นาที
+      return;
     } else if (m.type === "saveMonth") {
       d.months[m.payload.key] = m.payload.month; delete restored[m.payload.key];
       if (pendingFriends[m.payload.key]) { for (const [n, v] of Object.entries(pendingFriends[m.payload.key])) if (n !== d.me) d.months[m.payload.key].people[n] = v; delete pendingFriends[m.payload.key]; }
@@ -652,7 +656,7 @@ async function runApp() {
       a.message = `ไฟล์สำรองเมื่อ ${b.backupAt ? new Date(b.backupAt).toLocaleString("th-TH") : "-"}\nข้อมูลในเครื่องตอนนี้จะถูกแทนที่`;
       a.addDestructiveAction("กู้คืน"); a.addCancelAction("ยกเลิก");
       if (await a.presentAlert() === -1) return;
-      delete b.backupAt; d = b; fm.writeString(FILE, JSON.stringify(d)); await syncAll(d);
+      restoreGame(b); delete b.backupAt; d = b; fm.writeString(FILE, JSON.stringify(d)); await syncAll(d);
       await call(`setData(${js(payload())})`); await call(`toast(${js("กู้คืนแล้ว")})`); return;
     } else if (m.type === "saveTrades") {         // ซื้อ-ขายเวร
       d.trades = m.payload || []; saveData(d);

@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 68";
+const APP_VERSION = "30 พ.ย. 69 · 69";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -69,7 +69,8 @@ function backupDir(ic) { const dir = ic.joinPath(ic.documentsDirectory(), "shift
 function backupData(d) {
   const ic = icloudFm(); if (!ic) return;
   try {
-    const dir = backupDir(ic), txt = JSON.stringify(Object.assign({}, d, { backupAt: new Date().toISOString() }));
+    let game = null; try { if (fm.fileExists(GAME_FILE)) game = JSON.parse(fm.readString(GAME_FILE)); } catch (e) {}   // ข้อมูลเกมนกไปด้วย
+    const dir = backupDir(ic), txt = JSON.stringify(Object.assign({}, d, { game, backupAt: new Date().toISOString() }));
     ic.writeString(ic.joinPath(dir, "latest.json"), txt);
     ic.writeString(ic.joinPath(dir, `backup-${new Date().toISOString().slice(0, 10)}.json`), txt);   // วันละไฟล์ เก็บ 14 วันล่าสุด
     const old = ic.listContents(dir).filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
@@ -82,11 +83,12 @@ async function readBackup() {
     if (!ic.isFileDownloaded(f)) await ic.downloadFileFromiCloud(f);
     const d = JSON.parse(ic.readString(f)); return d && d.months ? d : null; } catch (e) { return null; }
 }
+function restoreGame(b) { if (b.game) try { fm.writeString(GAME_FILE, JSON.stringify(b.game)); } catch (e) {} delete b.game; }
 // เปิดแอปครั้งแรกบนเครื่องใหม่/ลงใหม่ → กู้จาก iCloud อัตโนมัติ
 async function restoreIfEmpty() {
   if (fm.fileExists(FILE)) return false;
   const b = await readBackup(); if (!b) return false;
-  delete b.backupAt; fm.writeString(FILE, JSON.stringify(b)); return true;
+  restoreGame(b); delete b.backupAt; fm.writeString(FILE, JSON.stringify(b)); return true;
 }
 function getKey(ai) {
   if (ai === "claude") return Keychain.contains(K_CLAUDE) ? Keychain.get(K_CLAUDE) : CLAUDE_KEY.trim();
@@ -602,6 +604,7 @@ const APP_HTML = [
 ".blob{position:absolute;border-radius:50%;opacity:.85}",
 ".page{display:none;animation:fade .25s ease}",
 ".page.on{display:block}",
+".dfl{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}.dfr{display:grid;grid-template-columns:56px 1fr 18px 1fr;align-items:center;gap:6px;background:var(--dayBg);border:var(--dayBorder);border-radius:14px;padding:8px 10px}.dfr.past{opacity:.55}.dfr b{font-size:14px}.dfr i{font-style:normal;opacity:.6;text-align:center}.dfa,.dfb{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.dfa{opacity:.6}.dfa small,.dfb small{font-size:12px}.dfb small{font-weight:700}",
 "body.gaming{overflow:hidden;height:100vh}",
 "#gameFrame{display:block;width:100%;height:560px;border:0;border-radius:24px;background:#fbeef5}",
 "@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}",
@@ -1975,8 +1978,34 @@ const APP_HTML = [
 "  send(\"saveMonth\", {key:k, month:DATA.months[k]});",
 "  trades().filter(t=>t.date.startsWith(k)).forEach(t=>applyTrade(t));   // \u0e15\u0e32\u0e23\u0e32\u0e07\u0e43\u0e2b\u0e21\u0e48\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e23\u0e27\u0e21\u0e0b\u0e37\u0e49\u0e2d-\u0e02\u0e32\u0e22 \u2192 \u0e43\u0e2a\u0e48\u0e0b\u0e49\u0e33 (\u0e0b\u0e49\u0e33\u0e44\u0e14\u0e49 \u0e44\u0e21\u0e48\u0e40\u0e1e\u0e35\u0e49\u0e22\u0e19)",
 "  viewY = r.year; viewM = r.month-1; closeSheet(); renderAll();",
-"  if (prev) toastUndo(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e17\u0e31\u0e1a\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e34\u0e21\u0e41\u0e25\u0e49\u0e27\", () => { DATA.months[k] = prev; send(\"restoreMonth\", {key:k, month:prev}); renderAll(); toast(\"\u0e04\u0e37\u0e19\u0e04\u0e48\u0e32\u0e40\u0e14\u0e34\u0e21\u0e41\u0e25\u0e49\u0e27\"); });",
-"  else toast(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e27\u0e23\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e43\u0e2b\u0e21\u0e48\u0e41\u0e25\u0e49\u0e27\");",
+"  const undo = () => { DATA.months[k] = prev; send(\"restoreMonth\", {key:k, month:prev}); renderAll(); toast(\"\u0e04\u0e37\u0e19\u0e04\u0e48\u0e32\u0e40\u0e14\u0e34\u0e21\u0e41\u0e25\u0e49\u0e27\"); };",
+"  if (!prev) { toast(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e27\u0e23\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e43\u0e2b\u0e21\u0e48\u0e41\u0e25\u0e49\u0e27\"); return; }",
+"  const ch = monthDiff(prev, DATA.months[k], r.year, r.month);",
+"  if (!ch.length) { toastUndo(\"\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e41\u0e25\u0e49\u0e27 \u00b7 \u0e40\u0e27\u0e23\u0e40\u0e2b\u0e21\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e34\u0e21\u0e17\u0e38\u0e01\u0e27\u0e31\u0e19\", undo); return; }",
+"  showDiff(ch, r.year, r.month, undo);",
+"}",
+"/* \u0e2d\u0e31\u0e1b\u0e15\u0e32\u0e23\u0e32\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e34\u0e21\u0e0b\u0e49\u0e33 \u2192 \u0e2a\u0e23\u0e38\u0e1b\u0e27\u0e48\u0e32\u0e40\u0e27\u0e23\u0e27\u0e31\u0e19\u0e44\u0e2b\u0e19\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19 (\u0e15\u0e32\u0e23\u0e32\u0e07\u0e21\u0e31\u0e01\u0e41\u0e01\u0e49\u0e01\u0e25\u0e32\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19) */",
+"function monthDiff(a, b, y, m){",
+"  const pa = a.people[DATA.me] || {}, pb = b.people[DATA.me] || {}, ra = (a.roles||{})[DATA.me] || {}, rb = (b.roles||{})[DATA.me] || {}, out = [];",
+"  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++){",
+"    const sa = sortS(pa[d]).join(\"\"), sb = sortS(pb[d]).join(\"\"), xa = (ra[d]||[]).join(), xb = (rb[d]||[]).join();",
+"    if (sa !== sb) out.push({d, from:sa, to:sb});",
+"    else if (sa && xa !== xb) out.push({d, from:sa, to:sb, role:[ra[d]||[], rb[d]||[]]});",
+"  }",
+"  return out;",
+"}",
+"function showDiff(ch, y, m, undo){",
+"  const nm = s => s ? sortS(s).map(c=>SH[c].n).join(\" + \") : \"\u0e2b\u0e22\u0e38\u0e14\";",
+"  const ics = s => s ? sortS(s).map(c=>cute(SH[c].k, 18)).join(\"\") : cute(\"off\", 16);",
+"  const RN = {ic:\"In charge\", mb:\"member\", md:\"med\"}, rn = r => r.length ? r.map(x=>RN[x]||x).join(\", \") : \"\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2b\u0e19\u0e49\u0e32\u0e17\u0e35\u0e48\";",
+"  const rows = ch.map(c => { const dt = new Date(y, m-1, c.d), past = dt < new Date(new Date().toDateString());",
+"    return `<div class=\"dfr${past?\" past\":\"\"}\"><b>${DOWS[dt.getDay()]} ${c.d}</b><span class=\"dfa\">${ics(c.from)}<small>${c.role ? rn(c.role[0]) : nm(c.from)}</small></span><i>\u2192</i><span class=\"dfb\">${ics(c.to)}<small>${c.role ? rn(c.role[1]) : nm(c.to)}</small></span></div>`; }).join(\"\");",
+"  $(\"sheet\").innerHTML = `<div class=\"grab\"></div><h2 class=\"big\" style=\"font-size:22px\">\u0e40\u0e27\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19 ${ch.length} \u0e27\u0e31\u0e19</h2>",
+"    <p class=\"hello\" style=\"margin:2px 0 10px\">${MONTHS[m-1]} ${y+543} \u00b7 \u0e40\u0e17\u0e35\u0e22\u0e1a\u0e01\u0e31\u0e1a\u0e15\u0e32\u0e23\u0e32\u0e07\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e01\u0e48\u0e2d\u0e19\u0e2b\u0e19\u0e49\u0e32</p>",
+"    <div class=\"dfl\">${rows}</div>",
+"    <div class=\"grid2\" style=\"margin-top:14px\"><button class=\"btn\" id=\"dfUndo\">\u0e22\u0e49\u0e2d\u0e19\u0e01\u0e25\u0e31\u0e1a</button><button class=\"btn main\" onclick=\"closeSheet()\">${ic(\"check\")}\u0e42\u0e2d\u0e40\u0e04</button></div>`;",
+"  $(\"dfUndo\").onclick = () => { closeSheet(); undo(); };",
+"  openSheet();",
 "}",
 "function toastUndo(t, fn){ const el = $(\"toast\"); el.innerHTML = ic(\"check\") + t + '<button class=\"undo\">\u0e22\u0e49\u0e2d\u0e19\u0e01\u0e25\u0e31\u0e1a</button>'; el.querySelector(\".undo\").onclick = () => { clearTimeout(tt); fn(); }; el.classList.add(\"on\"); clearTimeout(tt); tt = setTimeout(()=>el.classList.remove(\"on\"), 7000); }",
 "",
@@ -2156,7 +2185,9 @@ async function runApp() {
       let s = {}; try { if (fm.fileExists(GAME_FILE)) s = JSON.parse(fm.readString(GAME_FILE)); } catch (e) { console.log("game: " + e); }
       await call(`openGame(${js(GAME_HTML)}, ${js(s)})`); return;
     } else if (m.type === "saveGame") {
-      fm.writeString(GAME_FILE, String(m.payload)); return;
+      fm.writeString(GAME_FILE, String(m.payload));
+      if (Date.now() - (globalThis.__gameBk || 0) > 10 * 6e4) { globalThis.__gameBk = Date.now(); backupData(d); }   // เกมเซฟถี่ สำรอง iCloud ไม่เกินทุก 10 นาที
+      return;
     } else if (m.type === "saveMonth") {
       d.months[m.payload.key] = m.payload.month; delete restored[m.payload.key];
       if (pendingFriends[m.payload.key]) { for (const [n, v] of Object.entries(pendingFriends[m.payload.key])) if (n !== d.me) d.months[m.payload.key].people[n] = v; delete pendingFriends[m.payload.key]; }
@@ -2209,7 +2240,7 @@ async function runApp() {
       a.message = `ไฟล์สำรองเมื่อ ${b.backupAt ? new Date(b.backupAt).toLocaleString("th-TH") : "-"}\nข้อมูลในเครื่องตอนนี้จะถูกแทนที่`;
       a.addDestructiveAction("กู้คืน"); a.addCancelAction("ยกเลิก");
       if (await a.presentAlert() === -1) return;
-      delete b.backupAt; d = b; fm.writeString(FILE, JSON.stringify(d)); await syncAll(d);
+      restoreGame(b); delete b.backupAt; d = b; fm.writeString(FILE, JSON.stringify(d)); await syncAll(d);
       await call(`setData(${js(payload())})`); await call(`toast(${js("กู้คืนแล้ว")})`); return;
     } else if (m.type === "saveTrades") {         // ซื้อ-ขายเวร
       d.trades = m.payload || []; saveData(d);
