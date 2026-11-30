@@ -193,7 +193,17 @@ canvas{display:block;width:100%;touch-action:none}
 /* full phone screen inside the shift app: clear Scriptable's floating X/share buttons */
 .exitb{display:none}.hosted .exitb{display:inline-block;margin-bottom:6px}
 .hosted .wrap{padding-top:96px;padding-bottom:24px}
-.hosted #room.on{height:calc(100vh - 120px)}
+
+
+/* room = edge-to-edge game screen: scene fills the phone, HUD floats on top */
+#room.on{position:fixed;inset:0;height:auto;min-height:0;display:block;z-index:3;background:#BF9670}
+#room .rtop{position:absolute;top:12px;left:12px;right:12px;z-index:10;margin:0}.hosted #room .rtop{top:96px}
+#room .scene{position:absolute;left:0;right:0;top:0;bottom:var(--hud,262px);height:auto;max-height:none;min-height:0;border-radius:0;box-shadow:none;overflow:hidden}
+#room .bgs svg{overflow:visible}
+#room .hud{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(180deg,rgba(191,150,112,.0),rgba(191,150,112,.55) 18%,rgba(255,255,255,.35));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#room .hud .panel{margin-top:0;background:rgba(255,255,255,.82)}
+#room .acts8 button{background:rgba(255,255,255,.9)}
+#room .toy{top:auto;bottom:250px}
 
 </style></head><body><div class="wrap">
 
@@ -234,6 +244,7 @@ canvas{display:block;width:100%;touch-action:none}
   <div class="bird" data-k="c"><div class="ring"></div><div class="bsvg"></div><div class="bub"></div><div class="tag"></div></div>
   <div class="bird" data-k="s"><div class="ring"></div><div class="bsvg"></div><div class="bub"></div><div class="tag"></div></div>
   <div class="fx" id="bFx"></div><div class="toy" id="bToy"></div><div class="poop" id="bPoop"></div><div class="hint" id="bHint"></div></div>
+ <div class="hud">
  <div class="panel">
   <div class="nm"><div><input id="bName" maxlength="14" aria-label="ชื่อนก"><div class="mood" id="bMood"></div></div><span class="lv" id="bLv"></span></div>
   <div class="sick" id="bSick"></div>
@@ -241,6 +252,7 @@ canvas{display:block;width:100%;touch-action:none}
  </div>
  <div class="acts8" id="bActs"></div>
  <div class="know" id="bKnow" hidden></div>
+ </div>
 </div>
 
 
@@ -434,7 +446,7 @@ function SCENE(o){const dc=o.deco||{},own=o.owned||[],[s1,s2,nt]=SKY(o.h),toys=o
  const cloud=(x,y,s)=>nt?'':'<g transform="translate('+x+' '+y+') scale('+s+')" fill="#fff" opacity=".9"><ellipse cx="0" cy="0" rx="16" ry="8"/><ellipse cx="12" cy="-5" rx="11" ry="9"/><ellipse cx="-10" cy="-3" rx="9" ry="7"/></g>';
  const wood='<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C79668"/><stop offset=".55" stop-color="#9A6A42"/><stop offset="1" stop-color="#6E4A2C"/></linearGradient>';
  const pw=dc.perch==='p-white',pb=dc.perch==='p-branch',perch=(pw?'<linearGradient id="wd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4DDD6"/></linearGradient>':'')+'<rect x="40" y="246" width="320" height="13" rx="6.5" fill="url(#'+(pw?'wd2':'wd')+')"'+(pw?' stroke="#D9D0C6"':'')+'/>'+(pb?'<g fill="#7DB45E"><ellipse cx="60" cy="242" rx="9" ry="4" transform="rotate(-25 60 242)"/><ellipse cx="150" cy="243" rx="8" ry="3.5" transform="rotate(20 150 243)"/><ellipse cx="262" cy="242" rx="9" ry="4" transform="rotate(-15 262 242)"/><ellipse cx="340" cy="243" rx="8" ry="3.5" transform="rotate(25 340 243)"/></g>':'')+'<path d="M70 249q20 3 40 0M150 251q30 3 60 0M250 249q25 3 50 0" stroke="#5E3E24" stroke-width="1" fill="none" opacity=".5"/><ellipse cx="128" cy="252" rx="4" ry="2.4" fill="#6E4A2C"/>';
- if(o.walk)return '<svg viewBox="0 0 400 340" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs>'+sky+wood+'</defs><rect width="400" height="340" fill="url(#sk)"/>'
+ if(o.walk)return '<svg viewBox="0 0 400 340" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs>'+sky+wood+'</defs><rect x="-300" y="-900" width="1000" height="910" fill="'+s1+'"/><rect x="-300" width="1000" height="340" fill="url(#sk)"/><rect x="-300" y="300" width="1000" height="200" fill="'+(nt?'#264032':'#7DB45E')+'"/>'
   +'<g transform="translate(320 54)">'+orb+'</g>'+cloud(90,60,1.2)+cloud(230,40,.9)
   +'<path d="M0 220Q90 180 190 214T400 200V340H0Z" fill="'+(nt?'#2E4A3A':'#9CCB7A')+'"/><path d="M0 256Q120 226 240 250T400 240V340H0Z" fill="'+(nt?'#264032':'#7DB45E')+'"/>'
   +'<g transform="translate(66 150)"><rect x="-5" y="40" width="10" height="70" fill="#7A5236"/><circle cx="0" cy="20" r="34" fill="'+(nt?'#2B5A3E':'#5E9E4A')+'"/><circle cx="-18" cy="34" r="24" fill="'+(nt?'#244F36':'#4E8C3E')+'"/><circle cx="20" cy="36" r="22" fill="'+(nt?'#2F6242':'#6AAE52')+'"/></g>'
@@ -445,7 +457,7 @@ function SCENE(o){const dc=o.deco||{},own=o.owned||[],[s1,s2,nt]=SKY(o.h),toys=o
   +'<linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(WBG[dc.wall]||WBG[''])[0]+'"/><stop offset="1" stop-color="'+(WBG[dc.wall]||WBG[''])[1]+'"/></linearGradient>'
   +'<radialGradient id="vg" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5A2E3A" stop-opacity=".18"/></radialGradient>'+WALL[dc.wall||'']+''
   +'<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8B48E"/><stop offset="1" stop-color="#BF9670"/></linearGradient></defs>'
-  +'<rect width="400" height="340" fill="url(#wl)"/><rect width="400" height="300" fill="url(#wp)"/>'
+  +'<rect x="-300" y="-900" width="1000" height="1240" fill="'+(WBG[dc.wall]||WBG[''])[0]+'"/><rect width="400" height="340" fill="url(#wl)"/><rect x="-300" y="-900" width="1000" height="1200" fill="url(#wp)"/><rect x="-300" y="296" width="1000" height="200" fill="url(#fl)"/>'
   +'<g transform="translate(22 34)"><rect width="118" height="128" rx="8" fill="#fff"/><rect x="8" y="8" width="102" height="112" rx="4" fill="url(#sk)"/><g transform="translate(78 36)">'+orb+'</g>'+cloud(40,70,.8)
   +'<path d="M59 8v112M8 64h102" stroke="#fff" stroke-width="5"/><path d="M-6 -4h130" stroke="#C9A3B8" stroke-width="5" stroke-linecap="round"/>'
   +'<path d="M-4 -2C14 30 6 100 -2 132H-10V-2Z" fill="#F7B9CF"/><path d="M122 -2C104 30 112 100 120 132H128V-2Z" fill="#F7B9CF"/></g>'
@@ -459,7 +471,7 @@ function SCENE(o){const dc=o.deco||{},own=o.owned||[],[s1,s2,nt]=SKY(o.h),toys=o
   +(toys.includes('swing')?'<g transform="translate(200 0)"><path d="M-14 0v120M14 0v120" stroke="#C9A3B8" stroke-width="2"/><rect x="-20" y="118" width="40" height="7" rx="3.5" fill="url(#wd)"/><g fill="#F7B9CF"><circle cx="-14" cy="50" r="4"/><circle cx="14" cy="80" r="4"/></g></g>':'')
   +(toys.includes('mirror')?'<g transform="translate(340 214)"><rect x="-3" y="-2" width="6" height="12" fill="#8A5E3C"/><ellipse cx="0" cy="-14" rx="14" ry="16" fill="#C7E6F5" stroke="#E7B3C9" stroke-width="4"/><path d="M-6 -22l8-6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></g>':'')
   +(toys.includes('ball')?'<g transform="translate(200 286)"><circle r="10" fill="#FFB0C8"/><path d="M-10 0h20M0-10v20" stroke="#fff" stroke-width="2"/><circle r="3" fill="#FFD166"/></g>':'')
-  +'<rect width="400" height="340" fill="url(#vg)" pointer-events="none"/></svg>'}
+  +'</svg>'}
 
 /* ================= bird home v2 ================= */
 const BDEF={c:{sp:'ค็อกคาเทล',name:'ฮารุ',words:['จิ๊บ ๆ','ฮารุ!','สวัสดี','เก่งมาก','สู้ ๆ นะ','ไปทำงานเหรอ','รักนะ','🎵 ฟี้วววิ้ว'],x:32},
@@ -682,6 +694,7 @@ INIT.room=()=>{let cur=ST.get('bCur','c'),mode='',modeT;const SC=$('#bScene'),EL
  const oldStop=STOP;STOP=()=>{clearInterval(idleT);clearInterval(blinkT);clearInterval(tickT);oldStop()};
  place();draw();
  $('#rBack').onclick=()=>go('home');
+ const fitHud=()=>{const h=document.querySelector('#room .hud');if(h&&h.offsetHeight)SC.style.bottom=h.offsetHeight+'px'};fitHud();setTimeout(fitHud,300);addEventListener('resize',fitHud);
  if(!ST.get('roomTip',0)){ST.set('roomTip',1);setTimeout(()=>alertish('แตะนก = เลือกตัว · กดค้างที่นก = เกาหัว · แตะถ้วย = เติมอาหาร/น้ำ'),1200)}
  setTimeout(()=>{say('c',BDEF.c.words[1],null);setTimeout(()=>say('s',BDEF.s.words[1],null),700)},500)};
 /* ---------- menu ---------- */
