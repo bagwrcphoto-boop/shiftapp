@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 71";
+const APP_VERSION = "30 พ.ย. 69 · 72";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -654,6 +654,7 @@ const APP_HTML = [
 ".holb{display:flex;align-items:center;gap:8px;background:#FFF1DC;color:#9A5A0C;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:600;margin-bottom:10px}",
 ".li .hn{color:#C2700F}",
 ".d.past{opacity:.55}",
+".d.oth{opacity:.32;border-style:dashed;border-color:var(--sub)}.d.oth.t{opacity:.75}.d.oth .nn small{font-size:10px}",
 ".notebox{width:100%;min-height:84px;border:2px solid var(--line);border-radius:16px;padding:10px 12px;font:inherit;font-size:15px;background:var(--nbBg);color:var(--text);resize:vertical;outline:none}",
 ".notebox:focus{border-color:var(--accent)}",
 ".qchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}",
@@ -1405,7 +1406,12 @@ const APP_HTML = [
 "  LB = longBreaks();",
 "  const md = monthData(), me = mine(), f = firstDow(), days = daysIn();",
 "  $(\"calTitle\").textContent = `${MONTHS[viewM]} ${viewY+543}`;",
-"  let h = \"<div></div>\".repeat(f);",
+"  const oth = (dt, dir, lab) => {                       // \u0e27\u0e31\u0e19\u0e02\u0e2d\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e01\u0e48\u0e2d\u0e19/\u0e16\u0e31\u0e14\u0e44\u0e1b\u0e40\u0e15\u0e34\u0e21\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 (\u0e08\u0e32\u0e07) \u0e41\u0e15\u0e30\u0e41\u0e25\u0e49\u0e27\u0e44\u0e1b\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e19\u0e31\u0e49\u0e19",
+"    const m2 = DATA.months[`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,\"0\")}`], s = sortS(((m2 && m2.people[DATA.me]) || {})[dt.getDate()]);",
+"    const ps = s.length ? `<div class=\"ics\">${s.map(c=>cute(SH[c].k, s.length>1?19:24)).join(\"\")}</div>` : (m2 ? `<div class=\"ics\">${cute(\"off\",17)}</div>` : \"\");",
+"    return `<div class=\"d oth${+dt === +new Date(now().toDateString()) ? \" t\" : \"\"}\" onclick=\"moveMonth(${dir})\"><span class=\"nn\">${dt.getDate()}${lab ? `<small> ${MSH[dt.getMonth()]}</small>` : \"\"}</span>${ps}${s.length ? `<span class=\"ab\">${s.join(\"\")}</span>` : \"\"}</div>`; };",
+"  let h = \"\";",
+"  for (let i = 0; i < f; i++) h += oth(new Date(viewY, viewM, 1 - (f - i)), -1, i === 0);",
 "  for (let d=1; d<=days; d++){",
 "    const s = sortS(me[d]), w = (f+d-1)%7, we = w===0||w===6;",
 "    const n = now(), past = new Date(viewY, viewM, d) < new Date(n.getFullYear(), n.getMonth(), n.getDate());",
@@ -1416,6 +1422,7 @@ const APP_HTML = [
 "    const lb = LB.some(r => new Date(viewY, viewM, d) >= r.st && new Date(viewY, viewM, d) <= r.en);",
 "    h += `<div class=\"d ${s.length?\"h\":\"\"} ${lb?\"lb\":\"\"} ${holOf(viewY,viewM,d)?\"hol\":\"\"} ${isToday(d)?\"t\":\"\"} ${past&&!isToday(d)?\"past\":\"\"} ${selDay===d?\"sel\":\"\"}\" onclick=\"openDay(${d})\"><span class=\"nn ${we?\"we\":\"\"}\">${d}</span>${ps}${ab?`<span class=\"ab${lvT?\" lvt\":\"\"}\">${ab}</span>`:\"\"}${pin}</div>`;",
 "  }",
+"  for (let i = 0, n = (7 - (f + days) % 7) % 7; i < n; i++) h += oth(new Date(viewY, viewM, days + 1 + i), 1, i === 0);",
 "  $(\"days\").innerHTML = h;",
 "  const hasR = md && md.roles && Object.keys(md.roles[DATA.me]||{}).length;",
 "  $(\"chips\").innerHTML = md ? chipsHTML(countMonth(me, days)) + (hasR ? `<div class=\"rolek\" style=\"width:100%\"><span><b style=\"color:#2F7BE0\">\u0e1f\u0e49\u0e32</b> In charge</span><span><b style=\"color:#E8742A\">\u0e2a\u0e49\u0e21</b> member</span><span><b style=\"color:#23A05A\">\u0e40\u0e02\u0e35\u0e22\u0e27</b> med</span></div>` : \"\") : `<p class=\"note\" style=\"width:100%\">\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e15\u0e32\u0e23\u0e32\u0e07\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e19\u0e35\u0e49 \u0e01\u0e14 \"\u0e2d\u0e31\u0e1b\u0e23\u0e39\u0e1b\u0e40\u0e27\u0e23\" \u0e44\u0e14\u0e49\u0e40\u0e25\u0e22</p>`;",
