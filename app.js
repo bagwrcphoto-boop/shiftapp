@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "28 พ.ย. 69 · 66";
+const APP_VERSION = "30 พ.ย. 69 · 67";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -2430,11 +2430,12 @@ function drawLarge(d, now, I, T, sz) {
   const c = newCtx(sz); drawBg(c, sz, T);
   const W = sz.width, H = sz.height, P = 12;
   const curK = key(now.getFullYear(), now.getMonth()), ks = Object.keys(d.months).sort();
-  const k = d.months[curK] ? curK : (ks.find(x => x > curK) || ks[ks.length - 1]);
+  let k = d.months[curK] ? curK : (ks.find(x => x > curK) || ks[ks.length - 1]);
+  const nd = new Date(now.getFullYear(), now.getMonth() + 1, 1), nxK = key(nd.getFullYear(), nd.getMonth());   // 3 วันสุดท้ายของเดือน + มีเวรเดือนหน้าแล้ว → โชว์เดือนหน้า
+  if (k === curK && d.months[nxK] && new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() < 3) k = nxK;
   if (!k) { tx(c, "ยังไม่มีข้อมูลเวร", P, H / 2 - 24, W - 2 * P, 22, F("Bold", 17), CA(T.title), "center"); tx(c, "แตะเพื่อเปิดแอปแล้วอัปรูปตาราง", P, H / 2 + 2, W - 2 * P, 18, F("Medium", 12), CA(T.sub), "center"); return c.getImage(); }
   const [y, mm] = k.split("-").map(Number), m = mm - 1, me = d.months[k].people[d.me] || {};
   const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), rows = Math.ceil((first + days) / 7);
-  const isThis = now.getFullYear() === y && now.getMonth() === m;
   // หัว
   tx(c, `${MONTHS[m]} ${y + 543}`, P, P - 2, W * 0.55, 22, F("Bold", 17), CA(T.title));
   tx(c, `${greet(now)} ${shortName(d)}`, P, P + 20, W * 0.5, 15, F("Medium", 10.5), CA(T.sub));
@@ -2446,20 +2447,26 @@ function drawLarge(d, now, I, T, sz) {
   const hasR = Object.keys(((d.months[k].roles || {})[d.me]) || {}).length > 0, legH = hasR ? 13 : 0;   // มีสีหน้าที่ → เว้นบรรทัดคำอธิบายสี
   const note = nextNote(d, now), footH = 24, gTop = top + 15, gH = H - gTop - P - footH - 6 - legH;
   const ch = (gH - (rows - 1) * gap) / rows;
-  for (let day = 1; day <= days; day++) {
-    const i = first + day - 1, x = P + (i % 7) * (cw + gap), yy = gTop + Math.floor(i / 7) * (ch + gap);
-    const s = sortS(me[day]), dt = new Date(y, m, day), past = dt < new Date(now.getFullYear(), now.getMonth(), now.getDate()), today = isThis && day === now.getDate();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const drawDay = (dt, i, other) => {                // other = วันของเดือนก่อน/ถัดไปที่เติมช่องว่าง (จางลง)
+    const md = d.months[key(dt.getFullYear(), dt.getMonth())]; if (!md) return;
+    const day = dt.getDate(), x = P + (i % 7) * (cw + gap), yy = gTop + Math.floor(i / 7) * (ch + gap);
+    const s = sortS((md.people[d.me] || {})[day]), past = dt < t0, today = +dt === +t0;
     cell(c, T, x, yy, cw, ch, 9, shiftBg(T, s)); shiftEdge(c, T, s, x, yy, cw, ch, 9);
     const isz = Math.min(cw * 0.52, ch * 0.46, 24);
     shiftIcons(c, I, s, x + cw / 2, yy + ch * (s.length ? 0.5 : 0.58), s.length ? isz : isz * 0.72);
-    if (s.length) { const rl = ((d.months[k].roles || {})[d.me] || {})[day] || [], lw = 6, x0 = x + (cw - s.length * lw) / 2;   // ตัวย่อ เช่น ชด บด สีตามหน้าที่ บนป้ายขาว (อ่านชัดทุกสีพื้น)
+    if (s.length) { const rl = ((md.roles || {})[d.me] || {})[day] || [], lw = 6, x0 = x + (cw - s.length * lw) / 2;   // ตัวย่อ เช่น ชด บด สีตามหน้าที่ บนป้ายขาว (อ่านชัดทุกสีพื้น)
       rr(c, x0 - 4, yy + ch - 12, s.length * lw + 8, 11, 5.5, T.dark ? CA("#000000", 0.35) : CA("#FFFFFF", 0.92));
       s.forEach((z, j) => tx(c, z, x0 + j * lw - 2, yy + ch - 12.5, lw + 4, 12, F("Bold", 9), ROLE_C[rl[j]] ? new Color(ROLE_C[rl[j]]) : CA(T.title), "center")); }
-    tx(c, day, x + 4, yy + 1, cw - 6, 12, F(today ? "Bold" : "SemiBold", 9.5), CA(today ? T.accent : T.text, 0.85));
+    tx(c, other && day === 1 ? `1 ${TH_MON[dt.getMonth()]}` : day, x + 4, yy + 1, cw - 6, 12, F(today ? "Bold" : "SemiBold", other && day === 1 ? 8 : 9.5), CA(today ? T.accent : T.text, 0.85));
     if (noteOn(d, dt)) img(c, I, "note", x + cw - 13, yy + 2, 11);
-    if (past && !today) rr(c, x, yy, cw, ch, 9, CA(T.past, T.pastA));
+    if (other && !today) rr(c, x, yy, cw, ch, 9, CA(T.past, Math.max(0.45, T.pastA)));
+    else if (past && !today) rr(c, x, yy, cw, ch, 9, CA(T.past, T.pastA));
     if (today) rrStroke(c, x + 1, yy + 1, cw - 2, ch - 2, 8, CA(T.accent), 2);
-  }
+  };
+  for (let i = 0; i < first; i++) drawDay(new Date(y, m, 1 - (first - i)), i, true);
+  for (let day = 1; day <= days; day++) drawDay(new Date(y, m, day), first + day - 1, false);
+  for (let i = first + days; i < rows * 7; i++) drawDay(new Date(y, m, days + i - (first + days) + 1), i, true);
   // แถบล่าง: โน้ต หรือ สรุปเวร
   const fy = H - P - footH;
   if (hasR) { const L = [["ic", "In charge"], ["mb", "member"], ["md", "med"]], lw = (W - 2 * P) / 3;
