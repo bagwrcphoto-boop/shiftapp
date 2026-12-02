@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 87";
+const APP_VERSION = "2 ธ.ค. 69 · 88";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -936,6 +936,16 @@ if (config.runsInWidget || config.runsInAccessoryWidget) {
   const stamp = fm.joinPath(fm.documentsDirectory(), "shiftapp-notisync.txt");   // วิดเจ็ตรีเฟรช → ตั้งแจ้งเตือนวันข้างหน้าใหม่เอง (ไม่เกินทุก 30 นาที)
   if (!fm.fileExists(stamp) || Date.now() - +fm.readString(stamp) > 30 * 6e4) {
     try { await syncNotifications(wd); fm.writeString(stamp, String(Date.now())); } catch (e) { console.log("widget notify: " + e); }
+  }
+  // อัปเดตแอปเองผ่านวิดเจ็ต (ตัวโหลดในวิดเจ็ตใช้โค้ดที่เก็บไว้ ไม่โหลดใหม่) → โหลดเวอร์ชันล่าสุดเก็บไว้ ใช้รอบถัดไป ไม่เกินชั่วโมงละครั้ง
+  const upd = fm.joinPath(fm.documentsDirectory(), "shiftapp-autoupdate.txt");
+  if (!fm.fileExists(upd) || Date.now() - +fm.readString(upd) > 36e5) {
+    fm.writeString(upd, String(Date.now()));
+    try {
+      const r = new Request("https://raw.githubusercontent.com/bagwrcphoto-boop/shiftapp/main/app.js"); r.timeoutInterval = 8;
+      const code = await r.loadString();
+      if (r.response.statusCode === 200 && code.includes("จบไฟล์") && code.includes("APP_VERSION")) fm.writeString(fm.joinPath(fm.documentsDirectory(), "shiftapp-code.js"), code);
+    } catch (e) { console.log("auto update: " + e); }
   }
 } else if (typeof args !== "undefined" && args.shortcutParameter && (args.shortcutParameter.sleep != null || args.shortcutParameter.steps != null || /"(sleep|steps)"/.test(String(args.shortcutParameter)))) {   // คำสั่งลัด "เวรสุขภาพ"
   Script.setShortcutOutput(await runHealth(args.shortcutParameter));
