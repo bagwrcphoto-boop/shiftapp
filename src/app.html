@@ -154,6 +154,16 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;z-index:9;poin
 .tab i{font-size:24px}
 .tab.on{background:var(--tabOnBg);color:var(--tabOnFg);font-weight:700;box-shadow:var(--tabOnShadow)}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-150px);opacity:0;visibility:hidden;pointer-events:none;background:var(--title);color:var(--body);border-radius:16px;padding:10px 16px;font-size:14px;font-weight:600;transition:transform .3s,opacity .3s,visibility 0s .3s;z-index:30;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.wrapb{width:100%;margin-bottom:14px;border:0;border-radius:22px;padding:16px;font:700 17px Mali,sans-serif;color:#fff;background:linear-gradient(120deg,#F06292,#9C6ADE 60%,#5B8DEF);box-shadow:0 8px 24px #9c6ade44}
+.wrap{position:fixed;inset:0;z-index:95;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;color:#fff;font-family:Mali,sans-serif;opacity:0;transition:opacity .3s}.wrap.on{opacity:1}
+.wrap .sl{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 30px 60px}.wrap .sl.on{display:flex;animation:wrIn .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes wrIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.wrap .bars{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:14px;right:14px;display:flex;gap:5px;z-index:2}.wrap .bars i{flex:1;height:4px;border-radius:3px;background:#ffffff55}.wrap .bars i.on{background:#fff}
+.wrap .wx{position:absolute;top:calc(env(safe-area-inset-top) + 28px);right:16px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:#0003;color:#fff;font-size:22px}
+.wrap .k{font-size:20px;font-weight:600;opacity:.9}.wrap .n{font-size:96px;font-weight:700;line-height:1.05;margin:6px 0}.wrap .u{font-size:22px;font-weight:600}.wrap .sm{font-size:15px;opacity:.8;margin-top:14px}
+.wrap .ic3{display:flex;gap:14px;margin:18px 0}.wrap .ic3 div{background:#ffffff26;border-radius:22px;padding:14px 16px;min-width:92px}.wrap .ic3 b{display:block;font-size:34px}
+.wrap .love{font-size:26px;line-height:1.6;font-weight:600;max-width:330px}.wrap .wbtn{margin-top:22px;border:0;border-radius:18px;padding:14px 22px;font:700 16px Mali,sans-serif;background:#fff;color:#9C3A6A}
+.wrap .tapz{position:absolute;inset:0;display:flex;z-index:3}.wrap .tapz div{flex:1}.wrap .sl > *{position:relative;z-index:2}.wrap .sl > .tapz{position:absolute;z-index:3}.wrap .wbtn{position:relative;z-index:4}
 .lovebox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:28px;background:#0004;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}.lovebox.on{opacity:1}
 .lovecard{background:#FFF9FB;color:#4A1F33;border-radius:28px;padding:26px 22px 18px;text-align:center;max-width:340px;box-shadow:0 20px 60px #0003;transform:scale(.9);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}.lovebox.on .lovecard{transform:scale(1)}
 .lovee{font-size:46px;line-height:1}.lovet{font-weight:800;margin:8px 0 4px;color:#D9457F}.lovem{font-size:18px;line-height:1.55;margin:6px 0 12px}.loves{font-size:12px;color:#9A7A88}
@@ -235,6 +245,7 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
     <div><p class="hello" id="sumTitle"></p><h1 class="big" id="sumH">สรุปเดือนนี้</h1></div>
     <div class="row"><button class="nb" onclick="sumMove(-1)" aria-label="ก่อนหน้า"><i data-i="l"></i></button><button class="nb" onclick="sumMove(1)" aria-label="ถัดไป"><i data-i="r"></i></button></div>
   </div>
+  <button class="wrapb" onclick="openWrapped(new Date().getFullYear())">🎁 <span id="wrapBtnT">สรุปปีของหนู</span></button>
   <div class="seg"><button id="segM" class="on" onclick="setSumMode('m')">เดือนนี้</button><button id="segY" onclick="setSumMode('y')">ทั้งปี</button></div>
   <div class="grid2" id="sumStats" style="margin-bottom:14px"></div>
   <div class="card"><p class="h3" style="margin-bottom:10px">สัดส่วนเวร</p><div class="bar" id="sumBar"></div><div class="chips" id="sumLegend"></div></div>
@@ -1161,6 +1172,40 @@ function ckSave(){
   if (next) checkDay(next); else renderResult();
 }
 /* ===== วางรหัสเวร: "เวร 2569-11 | 1ดช 2บ 6ช ..." ===== */
+function wrapStats(y){             // สรุปปี: ใช้ yearStats เดิม + ติดกันยาวสุด / วันพัก / เพื่อนร่วมเวรบ่อยสุด
+  const S = yearStats(y); let streak = 0, run = 0, off = 0; const mates = {};
+  for (let m=0; m<12; m++){ const md = DATA.months[key(y,m)], me = md ? (md.people[DATA.me]||{}) : null;
+    if (!me){ run = 0; continue; }
+    for (let d=1, n=new Date(y,m+1,0).getDate(); d<=n; d++){ const s = sortS(me[d]);
+      if (s.length){ run++; streak = Math.max(streak, run); } else { run = 0; off++; }
+      for (const [nm, v] of Object.entries(md.people)) if (nm !== DATA.me && s.some(c => (v[d]||"").includes(c))) mates[nm] = (mates[nm]||0) + 1; } }
+  const top = Object.entries(mates).sort((a,b)=>b[1]-a[1])[0];
+  return Object.assign(S, {streak, off, top});
+}
+function openWrapped(y){
+  const S = wrapStats(y); if (!S.total) { toast(`ยังไม่มีตารางเวรปี ${y+543}`); return; }
+  const fmt = n => Number(n).toLocaleString("th-TH"), BG = ["#F06292,#9C6ADE","#FF8A65,#F06292","#5B8DEF,#9C6ADE","#7E57C2,#311B92","#26A69A,#5B8DEF","#EC407A,#FFB74D","#66BB6A,#26A69A","#F48FB1,#9C6ADE"];
+  const sl = [
+    `<div class="k">ปี ${y+543} ของ${esc(first(DATA.me))}</div><div class="n" style="font-size:64px">🎁</div><div class="u">มาดูกันว่าปีนี้หนูเก่งแค่ไหน</div><div class="sm">แตะขวา = ต่อไป · แตะซ้าย = ย้อน</div>`,
+    `<div class="k">ปีนี้หนูขึ้นเวรไปทั้งหมด</div><div class="n">${fmt(S.total)}</div><div class="u">เวร = ${fmt(S.total*8)} ชั่วโมง</div><div class="sm">เท่ากับทำงานต่อกัน ${fmt(Math.round(S.total*8/24))} วันเต็มๆ<br>(จากตาราง ${S.months} เดือนที่มีในแอป)</div>`,
+    `<div class="k">แบ่งเป็น</div><div class="ic3"><div>${cute("sun",44)}<b>${S.tot["ช"]}</b>เช้า</div><div>${cute("sunset",44)}<b>${S.tot["บ"]}</b>บ่าย</div><div>${cute("moon",44)}<b>${S.tot["ด"]}</b>ดึก</div></div><div class="u">${S.tot["ด"]} คืนที่ไม่ได้นอนเพื่อดูแลคนอื่น 🌙</div>`,
+    `<div class="k">ทำติดกันยาวสุด</div><div class="n">${S.streak}</div><div class="u">วันรวด ไม่มีหยุด</div><div class="sm">ควบ 16 ชั่วโมงขึ้นไป ${S.long} ครั้ง 💪</div>`,
+    S.hv ? `<div class="k">เดือนที่หนักที่สุด</div><div class="n" style="font-size:60px">${MONTHS[S.hv.m]}</div><div class="u">${S.hv.k.total} เวร</div><div class="sm">${S.hs ? `ทำเวรวันหยุดราชการไป ${S.hs} เวร ตอนคนอื่นเที่ยวกัน 🎉` : ""}</div>` : "",
+    S.top ? `<div class="k">เพื่อนร่วมเวรที่เจอบ่อยสุด</div><div class="n" style="font-size:56px">${esc(first(S.top[0]))}</div><div class="u">อยู่เวรด้วยกัน ${S.top[1]} วัน</div><div class="sm">ฝากขอบคุณที่ช่วยกันมาทั้งปีด้วยนะ</div>` : "",
+    `<div class="k">ได้พักทั้งหมด</div><div class="n">${S.off}</div><div class="u">วัน</div><div class="sm">ปีหน้าขอให้ได้พักเยอะกว่านี้นะ 🛌</div>`,
+    `<div class="n" style="font-size:56px">🩷</div><div class="love">ขอบคุณที่สู้มาทั้งปีนะหนู<br>ปีหน้าพี่ก็จะอยู่ข้างๆ เหมือนเดิม</div><div class="u" style="margin-top:12px">— P'Black</div><button class="wbtn" onclick="event.stopPropagation();shareWrapped(${y})">แชร์รูปสรุปปี</button>`
+  ].map((h, i) => [h, BG[i]]).filter(x => x[0]);
+  const el = document.createElement("div"); el.className = "wrap";
+  el.innerHTML = `<div class="bars">${sl.map(()=>"<i></i>").join("")}</div><button class="wx" aria-label="ปิด">×</button>` + sl.map(([h,bg]) => `<div class="sl" style="background:linear-gradient(160deg,${bg})"><div class="tapz"><div data-d="-1"></div><div data-d="1"></div></div>${h}</div>`).join("");
+  document.body.appendChild(el); if (!document.body.classList.contains("lock")){ LOCKY = window.scrollY; document.body.style.top = -LOCKY + "px"; document.body.classList.add("lock"); }
+  let i = 0; const S2 = el.querySelectorAll(".sl"), B = el.querySelectorAll(".bars i");
+  const show = n => { i = Math.max(0, Math.min(S2.length-1, n)); S2.forEach((s,k)=>s.classList.toggle("on", k===i)); B.forEach((b,k)=>b.classList.toggle("on", k<=i)); };
+  const close = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 300); unlockBody(); };
+  el.querySelector(".wx").onclick = close;
+  el.querySelectorAll(".tapz div").forEach(t => t.onclick = () => { const d = +t.dataset.d; if (d > 0 && i === S2.length-1) close(); else show(i + d); });
+  show(0); requestAnimationFrame(()=>el.classList.add("on"));
+}
+function shareWrapped(y){ const v = viewY; viewY = y; shareYear().finally(() => { viewY = v; }); }
 function openHealthHelp(){
   const st = (t, d) => `<li><b>${t}</b>${d ? `<br><span>${d}</span>` : ""}</li>`;
   $("sheet").innerHTML = `<div class="grab"></div><p class="big" style="font-size:22px">ตั้งคำสั่งลัด "เวรสุขภาพ"</p>
@@ -1396,7 +1441,10 @@ function notiIntro(){      // เปิดแอปครั้งแรก: ช
 function notiDone(){ if (DATA.settings.notiAsked) return; DATA.settings.notiAsked = true; send("saveSettings", DATA.settings); }
 if (!DATA.preview && !DATA.settings.notiAsked) setTimeout(notiIntro, 700);
 if (DATA.restored) setTimeout(()=>toast("กู้ข้อมูลจาก iCloud แล้ว"), 600);
-if (DATA.love) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
+const WR_NOW = new Date(), WR_Y = WR_NOW.getFullYear();
+const WR_AUTO = WR_NOW.getMonth() === 11 && WR_NOW.getDate() === 31 && DATA.settings.wrapSeen !== WR_Y;   // 31 ธ.ค. เด้งสรุปปีครั้งเดียว
+if (WR_AUTO) setTimeout(()=>{ DATA.settings.wrapSeen = WR_Y; send("saveSettings", DATA.settings); openWrapped(WR_Y); }, 700);
+if (DATA.love && !WR_AUTO) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
   el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก P'Black 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
   document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); }, 900);
 </script>
