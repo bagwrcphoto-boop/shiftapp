@@ -278,7 +278,8 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
     <div class="set"><span class="l"><span class="ci" data-c="coffee"></span>เตือนงดกาแฟก่อนเวรดึก</span><div class="sw" id="cCoffee" onclick="this.classList.toggle('on');saveSettings()"></div></div>
     <div class="set"><span class="l"><span class="ci" data-c="bed"></span>เลิกเวรดึก → เตือนไปนอน</span><div class="sw" id="cSleep" onclick="this.classList.toggle('on');saveSettings()"></div></div>
     <div class="set"><span class="l"><span class="rwi" style="width:26px;height:26px;font-size:15px">!</span>เตือนพักไม่พอ (ทำติด 16 ชม. / 6 วันติด)</span><div class="sw" id="cRest" onclick="this.classList.toggle('on');saveSettings();renderAll()"></div></div>
-    <p class="note" style="margin-top:6px">กินข้าว: เวรเช้า 12:00 · บ่าย 20:00 · ดึก 03:00<br>เตือนเฉพาะช่วงที่มีเวร วันหยุดไม่เตือน</p>
+    <div class="set"><span class="l"><span class="ci" data-c="water"></span>เตือนฝน · ร้อนจัด · ฝุ่น ก่อนไปเวร</span><div class="sw" id="cWx" onclick="this.classList.toggle('on');saveSettings()"></div></div>
+    <p class="note" style="margin-top:6px">อากาศ: เตือน 2 ชม. ก่อนเข้าเวร ใช้ตำแหน่งมือถือ · ฝน 50% ขึ้นไป · รู้สึกเหมือน 40° · PM2.5 เกิน 37.5<br>กินข้าว: เวรเช้า 12:00 · บ่าย 20:00 · ดึก 03:00<br>เตือนเฉพาะช่วงที่มีเวร วันหยุดไม่เตือน</p>
   </div>
   <div class="card"><p class="lbl">แอปสุขภาพ · ปลุก · Apple Watch</p>
     <div class="set"><span class="l"><i data-i="bell"></i>แจ้งเตือนมีเสียง (Apple Watch สั่นด้วย)</span><div class="sw" id="setLoud" onclick="this.classList.toggle('on');saveSettings()"></div></div>
@@ -969,14 +970,14 @@ function renderSet(){
   document.querySelectorAll(".ci[data-c]").forEach(el => { if (!el.innerHTML) el.innerHTML = cute(el.dataset.c, 26); });
   const c = careS();
   $("setAutoDark").classList.toggle("on", DATA.settings.autoDark !== false);
-  for (const [id, k] of [["cWater","water"],["cMeal","meal"],["cNight","night"],["cCoffee","coffee"],["cSleep","sleep"],["cRest","rest"]]) $(id).classList.toggle("on", !!c[k]);
+  for (const [id, k] of [["cWater","water"],["cMeal","meal"],["cNight","night"],["cCoffee","coffee"],["cSleep","sleep"],["cRest","rest"],["cWx","wx"]]) $(id).classList.toggle("on", !!c[k]);
   $("cWaterH").value = String(c.waterH);
   const w = wakeS(); $("wOn").classList.toggle("on", !!w.on); for (const k of ["ช","บ","ด"]) $("w" + k).value = w[k];
   $("setLoud").classList.toggle("on", DATA.settings.loud !== false);
   $("hlNote").textContent = DATA.healthAt ? `ข้อมูลสุขภาพล่าสุด ${new Date(DATA.healthAt).toLocaleString("th-TH", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} น.` : "ยังไม่เคยได้ข้อมูลจากแอปสุขภาพ";
 }
 const wakeS = () => Object.assign({on:true, "ช":"06:00", "บ":"13:30", "ด":"21:30"}, DATA.settings.wake || {});
-const careS = () => Object.assign({water:true, waterH:2, meal:true, night:true, coffee:false, sleep:true, rest:true}, DATA.settings.care || {});
+const careS = () => Object.assign({water:true, waterH:2, meal:true, night:true, coffee:false, sleep:true, rest:true, wx:true}, DATA.settings.care || {});
 function saveSettings(){
   DATA.settings.notify = +$("setNotify").value;
   DATA.settings.autoDark = $("setAutoDark").classList.contains("on");
@@ -984,7 +985,7 @@ function saveSettings(){
   DATA.settings.eve = $("setEve").classList.contains("on");
   DATA.settings.ai = $("setAI").value;
   DATA.settings.care = {water:$("cWater").classList.contains("on"), waterH:+$("cWaterH").value, meal:$("cMeal").classList.contains("on"),
-    night:$("cNight").classList.contains("on"), coffee:$("cCoffee").classList.contains("on"), sleep:$("cSleep").classList.contains("on"), rest:$("cRest").classList.contains("on")};
+    night:$("cNight").classList.contains("on"), coffee:$("cCoffee").classList.contains("on"), sleep:$("cSleep").classList.contains("on"), rest:$("cRest").classList.contains("on"), wx:$("cWx").classList.contains("on")};
   DATA.settings.wake = {on:$("wOn").classList.contains("on"), "ช":$("wช").value || "06:00", "บ":$("wบ").value || "13:30", "ด":$("wด").value || "21:30"};
   DATA.settings.loud = $("setLoud").classList.contains("on");
   send("saveSettings", DATA.settings); toast("บันทึกการตั้งค่าแล้ว");

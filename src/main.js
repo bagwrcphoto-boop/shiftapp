@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 81";
+const APP_VERSION = "2 ธ.ค. 69 · 82";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -462,8 +462,48 @@ async function syncNotifications(d) {      // ตั้งชุดใหม่�
   const gone = old.filter(id => !NEWIDS.has(id)); NEWIDS = null;
   if (gone.length) await Notification.removePending(gone);
 }
+// ---------------- อากาศช่วงไป-กลับเวร (Open-Meteo ฟรี ไม่ต้องมี key) ----------------
+const WX_FILE = fm.joinPath(fm.documentsDirectory(), "shiftapp-weather.json");
+const WX_RAIN = 50, WX_HEAT = 40, WX_PM = 37.5;   // % โอกาสฝน · °C รู้สึกเหมือน · µg/m³ (เกณฑ์ไทย: เริ่มมีผลต่อสุขภาพ)
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => Timer.schedule(ms, false, () => no(new Error("timeout"))))]);
+async function loadWx(d) {          // ตำแหน่งมือถือตอนนั้น (ประมาณ 3 กม.) · เก็บไว้ 1 ชม. · ดึงไม่ได้ใช้ของเดิม (ไม่เกิน 12 ชม.)
+  if (!careOf(d).wx) return null;
+  let W = null; try { if (fm.fileExists(WX_FILE)) W = JSON.parse(fm.readString(WX_FILE)); } catch (e) {}
+  if (W && Date.now() - W.at < 36e5) return W;
+  let loc = W && W.loc;
+  try { Location.setAccuracyToThreeKilometers(); const l = await withTimeout(Location.current(), 8000); loc = { lat: +l.latitude.toFixed(2), lon: +l.longitude.toFixed(2) }; } catch (e) {}
+  if (!loc) return null;
+  const get = async u => { const r = new Request(u); r.timeoutInterval = 8; return r.loadJSON(); };
+  const q = `latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto&forecast_days=3`;
+  try {
+    const [f, a] = await Promise.all([get(`https://api.open-meteo.com/v1/forecast?${q}&hourly=precipitation_probability,apparent_temperature`), get(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=pm2_5`).catch(() => null)]);
+    const pm = {}; if (a && a.hourly) a.hourly.time.forEach((t, i) => pm[t] = a.hourly.pm2_5[i]);
+    W = { at: Date.now(), loc, h: f.hourly.time.map((t, i) => [+new Date(t), f.hourly.precipitation_probability[i], f.hourly.apparent_temperature[i], pm[t]]) };
+    fm.writeString(WX_FILE, JSON.stringify(W));
+  } catch (e) { console.log("weather: " + e); }
+  return W && Date.now() - W.at < 12 * 36e5 ? W : null;
+}
+function wxMax(W, t0, t1, i) {      // ค่ามากสุดของชั่วโมงในช่วง [t0, t1) · i: 1 ฝน, 2 ร้อน, 3 ฝุ่น
+  const v = W.h.filter(x => x[0] >= t0 - 36e5 + 1 && x[0] < t1 && x[i] != null).map(x => x[i]);
+  return v.length ? Math.max(...v) : null;
+}
+function wxLines(W, b) {            // ไป = 1 ชม. ก่อนเข้าเวร · กลับ = 1 ชม. หลังเลิก
+  const S = b.st.getTime(), E = b.en.getTime(), out = [];
+  const go = wxMax(W, S - 36e5, S, 1), back = wxMax(W, E, E + 36e5, 1);
+  if (go >= WX_RAIN || back >= WX_RAIN) out.push(`🌧️ ${[go >= WX_RAIN ? `ไปเวร ฝน ${go}%` : "", back >= WX_RAIN ? `กลับ ${hhmm(b.en) === "00:00" ? "24:00" : hhmm(b.en)} ฝน ${back}%` : ""].filter(Boolean).join(" · ")} พกร่มนะ`);
+  const heat = wxMax(W, S, E, 2); if (heat >= WX_HEAT) out.push(`🥵 ร้อนจัด รู้สึกเหมือน ${Math.round(heat)}° ดื่มน้ำบ่อยๆ`);
+  const pm = Math.max(wxMax(W, S - 36e5, S, 3) || 0, wxMax(W, E, E + 36e5, 3) || 0); if (pm >= WX_PM) out.push(`😷 ฝุ่น PM2.5 ${Math.round(pm)} ใส่แมสก์ตอนเดินทาง`);
+  return out;
+}
 async function scheduleAll(d) {
   const before = +d.settings.notify, now = new Date(), all = shiftBlocks(allMyShifts(d));   // เวรต่อกันเตือนครั้งเดียวตอนเริ่ม
+  const W = await loadWx(d);
+  if (W) for (const b of all) {                // เตือนอากาศ 2 ชม. ก่อนเข้าเวร (เฉพาะเวรที่มีพยากรณ์)
+    const at = new Date(b.st.getTime() - 2 * 36e5); if (at <= now || b.en.getTime() + 36e5 > W.h[W.h.length - 1][0] + 36e5) continue;
+    const L = wxLines(W, b); if (!L.length) continue;
+    const n = new Notification(); n.identifier = `shiftapp-wx-${b.st.getTime()}`; n.threadIdentifier = "shiftapp";
+    n.title = `อากาศช่วง${SH[b.c].n} ${hhmm(b.st)}`; n.body = L.join("\n"); n.setTriggerDate(at); await sched(n);
+  }
   if (d.settings.eve !== false) {              // เตือนเวรพรุ่งนี้ 20:00 (ล่วงหน้า 14 วัน)
     const byDay = {};
     for (const x of all) { const t = new Date(x.st); t.setHours(0, 0, 0, 0); (byDay[t.getTime()] = byDay[t.getTime()] || []).push(x); }
@@ -473,6 +513,7 @@ async function scheduleAll(d) {
       const n = new Notification();
       n.identifier = `shiftapp-eve-${t}`; n.threadIdentifier = "shiftapp";
       n.title = "พรุ่งนี้มีเวร"; n.body = xs.map(x => `${x.cs.length > 1 ? "เวร" + x.cs.map(c => SH[c].n.replace("เวร", "")).join("→") : SH[x.c].n} ${hhmm(x.st)}`).join(" + ");
+      if (W) { const r = Math.max(...xs.map(x => Math.max(wxMax(W, x.st - 36e5, +x.st, 1) || 0, wxMax(W, +x.en, +x.en + 36e5, 1) || 0))); if (r >= WX_RAIN) n.body += ` · ☔ ช่วงไป-กลับฝน ${r}%`; }
       n.setTriggerDate(at); await sched(n);
     }
   }
@@ -501,7 +542,7 @@ async function scheduleAll(d) {
   }
 }
 // ---------------- ดูแลตัวเองช่วงเวร: ดื่มน้ำ / กินข้าว / เตรียมเวรดึก / ไปนอน ----------------
-const CARE_DEF = { water: true, waterH: 2, meal: true, night: true, coffee: false, sleep: true, rest: true };
+const CARE_DEF = { water: true, waterH: 2, meal: true, night: true, coffee: false, sleep: true, rest: true, wx: true };
 const careOf = d => Object.assign({}, CARE_DEF, (d.settings || {}).care || {});
 const MEAL_AT = { "ช": 4, "บ": 4, "ด": 3 };        // ชั่วโมงหลังเริ่มเวร: เช้า 12:00, บ่าย 20:00, ดึก 03:00
 function careItems(d, all, now) {
