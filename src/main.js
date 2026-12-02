@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 96";
+const APP_VERSION = "2 ธ.ค. 69 · 97";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -560,13 +560,13 @@ async function scheduleAll(d) {
   for (const b of all) {                       // 💌 เลิกเวรดึก (เวรที่ลงท้ายด้วยดึก) 2 นาทีหลังเลิก
     const E = b.en.getTime(); if (b.cs[b.cs.length - 1] !== "ด" || E <= now.getTime() || E - now.getTime() > 4 * 864e5) continue;
     const n = new Notification(); n.identifier = `shiftapp-love-${E}`; n.threadIdentifier = "shiftapp";
-    n.title = "ข้อความ จาก P'Black 🩷"; n.body = lovePick(LOVE.night, dayNo(b.en)); n.setTriggerDate(new Date(E + 2 * 6e4)); await sched(n);
+    n.title = "ข้อความจาก P'Black"; n.body = lovePick(LOVE.night, dayNo(b.en)); n.setTriggerDate(new Date(E + 2 * 6e4)); await sched(n);
   }
   for (let i = 0; i < 14; i++) {               // 💌 วันสำคัญ 08:00
     const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 8), m = LOVE.days[`${pad(t.getMonth() + 1)}-${pad(t.getDate())}`];
     if (!m || t <= now) continue;
     const n = new Notification(); n.identifier = `shiftapp-loveday-${t.getTime()}`; n.threadIdentifier = "shiftapp";
-    n.title = "ข้อความ จาก P'Black 🩷"; n.body = m; n.setTriggerDate(t); await sched(n);
+    n.title = "ข้อความจาก P'Black"; n.body = m; n.setTriggerDate(t); await sched(n);
   }
   await scheduleCare(d, all, now);
   if (!before) return;

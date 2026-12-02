@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 96";
+const APP_VERSION = "2 ธ.ค. 69 · 97";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -568,13 +568,13 @@ async function scheduleAll(d) {
   for (const b of all) {                       // 💌 เลิกเวรดึก (เวรที่ลงท้ายด้วยดึก) 2 นาทีหลังเลิก
     const E = b.en.getTime(); if (b.cs[b.cs.length - 1] !== "ด" || E <= now.getTime() || E - now.getTime() > 4 * 864e5) continue;
     const n = new Notification(); n.identifier = `shiftapp-love-${E}`; n.threadIdentifier = "shiftapp";
-    n.title = "ข้อความ จาก P'Black 🩷"; n.body = lovePick(LOVE.night, dayNo(b.en)); n.setTriggerDate(new Date(E + 2 * 6e4)); await sched(n);
+    n.title = "ข้อความจาก P'Black"; n.body = lovePick(LOVE.night, dayNo(b.en)); n.setTriggerDate(new Date(E + 2 * 6e4)); await sched(n);
   }
   for (let i = 0; i < 14; i++) {               // 💌 วันสำคัญ 08:00
     const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 8), m = LOVE.days[`${pad(t.getMonth() + 1)}-${pad(t.getDate())}`];
     if (!m || t <= now) continue;
     const n = new Notification(); n.identifier = `shiftapp-loveday-${t.getTime()}`; n.threadIdentifier = "shiftapp";
-    n.title = "ข้อความ จาก P'Black 🩷"; n.body = m; n.setTriggerDate(t); await sched(n);
+    n.title = "ข้อความจาก P'Black"; n.body = m; n.setTriggerDate(t); await sched(n);
   }
   await scheduleCare(d, all, now);
   if (!before) return;
@@ -2468,7 +2468,7 @@ const APP_HTML = [
 "const FT_B = nextBlock(), FT_KEY = FT_B ? dk(FT_B.st) + FT_B.cs.join(\"\") : \"\";",
 "const FT_AUTO = !WR_AUTO && !MS_AUTO && FT_B && FT_B.st - now() < 16 * 36e5 && DATA.settings.fortuneSeen !== FT_KEY;   // \u0e01\u0e48\u0e2d\u0e19\u0e40\u0e02\u0e49\u0e32\u0e40\u0e27\u0e23: \u0e14\u0e27\u0e07\u0e40\u0e27\u0e23 \u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27\u0e15\u0e48\u0e2d\u0e40\u0e27\u0e23",
 "const showLove = () => { if (!DATA.love) return; const el = document.createElement(\"div\"); el.className = \"lovebox\"; el.onclick = () => { el.classList.remove(\"on\"); setTimeout(()=>el.remove(), 400); };",
-"  el.innerHTML = `<div class=\"lovecard\"><div class=\"lovee\">\ud83d\udc8c</div><p class=\"lovet\">\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21 \u0e08\u0e32\u0e01 <span class=\"pbk\">${UICON.pblack}</span> \ud83e\ude77</p><p class=\"lovem\">${esc(DATA.love)}</p><p class=\"loves\">\u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e34\u0e14</p></div>`;",
+"  el.innerHTML = `<div class=\"lovecard\"><div class=\"lovee\">\ud83d\udc8c</div><p class=\"lovet\">\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e08\u0e32\u0e01 P'Black</p><p class=\"lovem\">${esc(DATA.love)}</p><p class=\"loves\">\u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e34\u0e14</p></div>`;",
 "  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add(\"on\")); };",
 "if (FT_AUTO) setTimeout(()=>{ DATA.settings.fortuneSeen = FT_KEY; send(\"saveSettings\", DATA.settings); openFortune(showLove); }, 800);",
 "if (!WR_AUTO && !MS_AUTO && !FT_AUTO) setTimeout(showLove, 900);",

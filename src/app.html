@@ -1523,7 +1523,7 @@ if (MS_AUTO) setTimeout(()=>{ DATA.settings.monthSeen = MS_KEY; send("saveSettin
 const FT_B = nextBlock(), FT_KEY = FT_B ? dk(FT_B.st) + FT_B.cs.join("") : "";
 const FT_AUTO = !WR_AUTO && !MS_AUTO && FT_B && FT_B.st - now() < 16 * 36e5 && DATA.settings.fortuneSeen !== FT_KEY;   // ก่อนเข้าเวร: ดวงเวร ครั้งเดียวต่อเวร
 const showLove = () => { if (!DATA.love) return; const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
-  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก <span class="pbk">${UICON.pblack}</span> 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
+  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความจาก P'Black</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
   document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); };
 if (FT_AUTO) setTimeout(()=>{ DATA.settings.fortuneSeen = FT_KEY; send("saveSettings", DATA.settings); openFortune(showLove); }, 800);
 if (!WR_AUTO && !MS_AUTO && !FT_AUTO) setTimeout(showLove, 900);
