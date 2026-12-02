@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 91";
+const APP_VERSION = "2 ธ.ค. 69 · 92";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -450,11 +450,22 @@ async function syncCalendar(d) {
   const end = new Date(start); end.setFullYear(end.getFullYear() + 2);
   for (const e of await CalendarEvent.between(start, end, [cal])) e.remove();
   if (!d.settings.calendar) return;
+  let n = 0;
   for (const x of shiftBlocks(allMyShifts(d)).filter(x => x.st >= start)) {     // เวรต่อกัน (เช่น บ่าย → ดึก) เป็นนัดเดียว
     const e = new CalendarEvent();
     e.calendar = cal; e.title = x.cs.length > 1 ? "เวร" + x.cs.map(c => SH[c].n.replace("เวร", "")).join("→") : SH[x.c].n; e.startDate = x.st; e.endDate = x.en; e.notes = "จากแอปเวรของฉัน";
-    e.save();
+    e.save(); n++;
   }
+  return n;
+}
+// เปิดแอปแล้วซิงก์ปฏิทินเอง เมื่อเวรเปลี่ยน หรือครบ 1 วัน (เดิมซิงก์เฉพาะตอนบันทึก → เวรเก่าที่ลงไว้ก่อนเปิดฟีเจอร์ไม่เคยขึ้น)
+const CAL_SIG = fm.joinPath(fm.documentsDirectory(), "shiftapp-calsig.txt");
+async function calSyncIfNeeded(d, force) {
+  if (!d.settings.calendar) return null;
+  const sig = JSON.stringify(allMyShifts(d).map(x => [+x.st, x.c])), old = fm.fileExists(CAL_SIG) ? fm.readString(CAL_SIG) : "";
+  if (!force && old.slice(14) === sig && Date.now() - +old.slice(0, 13) < 864e5) return null;
+  try { const n = await syncCalendar(d); fm.writeString(CAL_SIG, String(Date.now()).padStart(13, "0") + "|" + sig); return { n }; }
+  catch (e) { return { err: String(e.message || e) }; }
 }
 function shiftBlocks(list) {
   const out = [];
@@ -939,6 +950,8 @@ const APP_HTML = [
 "      <select id=\"setNotify\" onchange=\"saveSettings()\"><option value=\"0\">\u0e1b\u0e34\u0e14</option><option value=\"30\">30 \u0e19\u0e32\u0e17\u0e35</option><option value=\"60\">1 \u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07</option><option value=\"120\">2 \u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07</option><option value=\"720\">12 \u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07</option></select></div>",
 "    <div class=\"set\"><span class=\"l\"><i data-i=\"bell\"></i>\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e40\u0e27\u0e23\u0e1e\u0e23\u0e38\u0e48\u0e07\u0e19\u0e35\u0e49 (2 \u0e17\u0e38\u0e48\u0e21)</span><div class=\"sw\" id=\"setEve\" onclick=\"this.classList.toggle('on');saveSettings()\"></div></div>",
 "    <div class=\"set\"><span class=\"l\"><i data-i=\"calsync\"></i>\u0e43\u0e2a\u0e48\u0e40\u0e27\u0e23\u0e43\u0e19\u0e1b\u0e0f\u0e34\u0e17\u0e34\u0e19 iPhone</span><div class=\"sw\" id=\"setCal\" onclick=\"this.classList.toggle('on');saveSettings()\"></div></div>",
+"    <button class=\"btn\" style=\"width:100%;margin:6px 0 4px\" onclick=\"send('calSyncNow')\"><i data-i=\"calsync\"></i>\u0e43\u0e2a\u0e48\u0e40\u0e27\u0e23\u0e25\u0e07\u0e1b\u0e0f\u0e34\u0e17\u0e34\u0e19\u0e15\u0e2d\u0e19\u0e19\u0e35\u0e49</button>",
+"    <p class=\"note\" style=\"margin:0 0 6px\">\u0e14\u0e39\u0e43\u0e19\u0e41\u0e2d\u0e1b\u0e1b\u0e0f\u0e34\u0e17\u0e34\u0e19 \u203a \u0e1b\u0e0f\u0e34\u0e17\u0e34\u0e19 \u203a \u0e15\u0e34\u0e4a\u0e01 \"\u0e40\u0e27\u0e23\u0e02\u0e2d\u0e07\u0e09\u0e31\u0e19\"</p>",
 "    <div class=\"set\"><span class=\"l\"><i data-i=\"ai\"></i>AI \u0e2d\u0e48\u0e32\u0e19\u0e23\u0e39\u0e1b</span>",
 "      <select id=\"setAI\" onchange=\"saveSettings()\"><option value=\"claude\">Claude</option><option value=\"gemini\" disabled>Gemini (\u0e1b\u0e34\u0e14\u0e0a\u0e31\u0e48\u0e27\u0e04\u0e23\u0e32\u0e27)</option></select></div>",
 "  </div>",
@@ -2529,6 +2542,12 @@ async function runApp() {
       const n = new Notification(); n.identifier = "shiftapp-test"; n.threadIdentifier = "shiftapp-test";
       n.title = "🔔 แจ้งเตือนใช้ได้แล้ว"; n.body = "ถ้าเห็นข้อความนี้ แปลว่าแอปเวรเตือนได้ปกติ"; n.setTriggerDate(new Date(Date.now() + 5000));
       await n.schedule(); await call(`toast(${js("อีก 5 วินาทีจะมีแจ้งเตือนเด้ง")})`); return;
+    } else if (m.type === "calSyncNow") {         // ปุ่ม "ใส่เวรลงปฏิทินตอนนี้"
+      if (!d.settings.calendar) { d.settings.calendar = true; saveData(d); }
+      const r = await calSyncIfNeeded(d, true);
+      await call(r && r.err ? `toastErr(${js("ใส่ไม่ได้ — อนุญาตปฏิทินให้ Scriptable ก่อน (ตั้งค่า › Scriptable › ปฏิทิน)")})` : `toast(${js(`ใส่ ${r ? r.n : 0} เวรลงปฏิทิน "${CAL_NAME}" แล้ว`)})`);
+      if (r && r.err) Safari.open("app-settings:");
+      return;
     } else if (m.type === "openNotiSettings") {
       Safari.open("app-settings:"); return;
     } else if (m.type === "backupNow") {
@@ -2606,7 +2625,8 @@ async function runApp() {
   await wv.loadHTML(html, "https://localhost/");
   let open = true;
   const shown = wv.present(true).then(() => { open = false; });
-  syncNotifications(d).catch(e => console.log("notify: " + e));   // เปิดแอปทุกครั้ง อัปเดตแจ้งเตือน (เช่น เตือนอัปโหลดเดือนหน้า)
+  syncNotifications(d).catch(e => console.log("notify: " + e));
+  calSyncIfNeeded(d).then(r => { if (r && r.err) call(`toastErr(${js("ใส่เวรในปฏิทินไม่ได้ — อนุญาตปฏิทินให้ Scriptable ก่อน (ตั้งค่า › Scriptable › ปฏิทิน)")})`).catch(() => {}); });   // เปิดแอปทุกครั้ง อัปเดตแจ้งเตือน (เช่น เตือนอัปโหลดเดือนหน้า)
   if (!local) cacheAssets(style0);     // ครั้งแรก: โหลดเก็บไว้เบื้องหลัง ครั้งหน้าเปิดได้แม้ไม่มีเน็ต
   const sleep = ms => new Promise(r => Timer.schedule(ms, false, r));
   while (open) {                                   // เช็กคำสั่งจากหน้าแอปทุก 0.4 วินาที (กันกรณีสัญญาณไม่ถึง)

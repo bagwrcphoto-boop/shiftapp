@@ -284,6 +284,8 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
       <select id="setNotify" onchange="saveSettings()"><option value="0">ปิด</option><option value="30">30 นาที</option><option value="60">1 ชั่วโมง</option><option value="120">2 ชั่วโมง</option><option value="720">12 ชั่วโมง</option></select></div>
     <div class="set"><span class="l"><i data-i="bell"></i>เตือนเวรพรุ่งนี้ (2 ทุ่ม)</span><div class="sw" id="setEve" onclick="this.classList.toggle('on');saveSettings()"></div></div>
     <div class="set"><span class="l"><i data-i="calsync"></i>ใส่เวรในปฏิทิน iPhone</span><div class="sw" id="setCal" onclick="this.classList.toggle('on');saveSettings()"></div></div>
+    <button class="btn" style="width:100%;margin:6px 0 4px" onclick="send('calSyncNow')"><i data-i="calsync"></i>ใส่เวรลงปฏิทินตอนนี้</button>
+    <p class="note" style="margin:0 0 6px">ดูในแอปปฏิทิน › ปฏิทิน › ติ๊ก "เวรของฉัน"</p>
     <div class="set"><span class="l"><i data-i="ai"></i>AI อ่านรูป</span>
       <select id="setAI" onchange="saveSettings()"><option value="claude">Claude</option><option value="gemini" disabled>Gemini (ปิดชั่วคราว)</option></select></div>
   </div>
