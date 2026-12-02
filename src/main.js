@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 94";
+const APP_VERSION = "2 ธ.ค. 69 · 95";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -494,6 +494,11 @@ async function loadWx(d) {          // ตำแหน่งมือถือ�
   } catch (e) { console.log("weather: " + e); }
   return W && Date.now() - W.at < 12 * 36e5 ? W : null;
 }
+function wxNext(d) {                // โอกาสฝนช่วงไป-กลับของเวรถัดไป (จากพยากรณ์ที่เก็บไว้ ไม่โหลดใหม่) ให้ดวงเวรในแอป
+  try { const W = JSON.parse(fm.readString(WX_FILE)); if (Date.now() - W.at > 12 * 36e5) return null;
+    const b = shiftBlocks(allMyShifts(d)).find(x => x.en > new Date()); if (!b) return null;
+    return Math.max(wxMax(W, +b.st - 36e5, +b.st, 1) || 0, wxMax(W, +b.en, +b.en + 36e5, 1) || 0); } catch (e) { return null; }
+}
 function wxMax(W, t0, t1, i) {      // ค่ามากสุดของชั่วโมงในช่วง [t0, t1) · i: 1 ฝน, 2 ร้อน, 3 ฝุ่น
   const v = W.h.filter(x => x[0] >= t0 - 36e5 + 1 && x[0] < t1 && x[i] != null).map(x => x[i]);
   return v.length ? Math.max(...v) : null;
@@ -737,7 +742,7 @@ async function runApp() {
   let d = loadData();
   const wv = new WebView();
   const love = loveToday();
-  const payload = () => Object.assign({}, d, { love, health: healthView(d, loadHealth()), healthAt: (loadHealth() || {}).at || 0, hasKey: hasKey(), version: APP_VERSION, icloud: !!icloudFm(), restored: fromBackup });
+  const payload = () => Object.assign({}, d, { love, rainNext: wxNext(d), health: healthView(d, loadHealth()), healthAt: (loadHealth() || {}).at || 0, hasKey: hasKey(), version: APP_VERSION, icloud: !!icloudFm(), restored: fromBackup });
   const js = v => JSON.stringify(v).replace(/</g, "\\u003c").split(String.fromCharCode(0x2028)).join("\\u2028").split(String.fromCharCode(0x2029)).join("\\u2029");
   let html = APP_HTML.replace("/*__DATA__*/null", js(payload()));
   const style0 = ((d.settings || {}).theme || {}).style || "glass", local = readAssets(style0);

@@ -170,6 +170,11 @@ i.ui{display:inline-flex;width:1.25em;height:1.25em;vertical-align:-.25em;flex:n
 .wrap .ic3{display:flex;gap:14px;margin:18px 0}.wrap .ic3 div{background:#ffffff26;border-radius:22px;padding:14px 16px;min-width:92px}.wrap .ic3 b{display:block;font-size:34px}
 .wrap .love{font-size:26px;line-height:1.6;font-weight:600;max-width:330px}.wrap .wbtn{margin-top:22px;border:0;border-radius:18px;padding:14px 22px;font:700 16px Mali,sans-serif;background:#fff;color:#9C3A6A}
 .wrap .tapz{position:absolute;inset:0;display:flex;z-index:3}.wrap .tapz div{flex:1}.wrap .sl > *{position:relative;z-index:2}.wrap .sl > .tapz{position:absolute;z-index:3}.wrap .wbtn{position:relative;z-index:4}
+.fortb{border:0;border-radius:14px;padding:5px 10px;margin-left:4px;font:600 12.5px inherit;font-family:inherit;background:linear-gradient(120deg,#FFE3F0,#EBDDFF);color:#7B3E86}
+.ftcard{max-width:360px;padding:22px 20px 16px}.ftbird{display:flex;justify-content:center;align-items:flex-end;gap:2px}.ftbird span{font-size:34px;transform:scaleX(-1);margin-left:-6px}
+.fts{font-size:14px;color:#9A6A80;margin:2px 0 8px}.fts{letter-spacing:.2px}.ftl p{font-size:17px;line-height:1.5;margin:4px 0}.ftg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+.ftg div{background:#FFF0F6;border-radius:16px;padding:8px 4px;font-size:12px;color:#8A6475;line-height:1.35}.ftg i{font-style:normal;font-weight:700;color:#4A1F33;font-size:14px}.ftg b{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 4px;box-shadow:0 0 0 3px #fff}.ftg span{display:block;font-size:20px}
+.ftk{font-size:14px;color:#B04A78;font-weight:600;margin:6px 0 10px}
 .lovebox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:28px;background:#0004;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}.lovebox.on{opacity:1}
 .lovecard{background:#FFF9FB;color:#4A1F33;border-radius:28px;padding:26px 22px 18px;text-align:center;max-width:340px;box-shadow:0 20px 60px #0003;transform:scale(.9);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}.lovebox.on .lovecard{transform:scale(1)}
 .lovee{font-size:46px;line-height:1}.lovet{font-weight:800;margin:8px 0 4px;color:#D9457F}.lovem{font-size:18px;line-height:1.55;margin:6px 0 12px}.loves{font-size:12px;color:#9A7A88}
@@ -574,7 +579,7 @@ function renderHero(){
   if (cur) h = `<div><p class="when">ตอนนี้กำลังอยู่</p><p class="what">${nm(cur)}</p>${rp(cur)}<p class="time">${tm(cur)}</p><span class="cd">${ic("timer")}อีก ${dur(cur.en-n)} เลิกเวร</span></div>${orb(cur)}`;
   else if (nxt){
     const dd = dayDiff(n, nxt.st), when = dd===0?"วันนี้":dd===1?"พรุ่งนี้":`${DOWF[nxt.st.getDay()]} ${nxt.st.getDate()} ${MSH[nxt.st.getMonth()]}`;
-    h = `<div><p class="when">เวรถัดไป · ${when}</p><p class="what">${nm(nxt)}</p>${rp(nxt)}<p class="time">${tm(nxt)}</p><span class="cd">${ic("alarm")}อีก ${dur(nxt.st-n)}</span></div>${orb(nxt)}`;
+    h = `<div><p class="when">เวรถัดไป · ${when}</p><p class="what">${nm(nxt)}</p>${rp(nxt)}<p class="time">${tm(nxt)}</p><span class="cd">${ic("alarm")}อีก ${dur(nxt.st-n)}</span>${nxt.st - n < 36*36e5 ? ` <button class="fortb" onclick="openFortune()">🔮 ดวงเวร</button>` : ""}</div>${orb(nxt)}`;
   } else h = `<div><p class="when">ยังไม่มีเวรข้างหน้า</p><p class="what">พักผ่อนเยอะๆ นะ</p><p class="time">อัปรูปตารางเดือนใหม่ได้เลย</p></div><div class="orb">${cute("off",44)}</div>`;
   $("hero").innerHTML = h;
   const t0 = dk(n), rw = Object.entries(restWarn()).filter(([k]) => k >= t0).sort()[0], rn = $("rwNote");   // พักไม่พอ ครั้งถัดไป
@@ -1242,6 +1247,37 @@ function openMonthStory(y, m){
 }
 function shareMonthOf(y, m){ const vy = viewY, vm = viewM; viewY = y; viewM = m; shareMonth().finally(() => { viewY = vy; viewM = vm; }); }
 function shareWrapped(y){ const v = viewY; viewY = y; shareYear().finally(() => { viewY = v; }); }
+/* ===== ดวงเวรประจำวัน: อ่านเล่น สุ่มจากวันที่+เวร (วันเดียวกันได้ผลเดิม) + สีมงคลประจำวันแบบไทย + ผูกกับเวรจริง/ฝน ===== */
+const FT = {
+  color: [["แดง","#E53935"],["เหลือง","#F5C400"],["ชมพู","#FF6FA5"],["เขียว","#2EAD5B"],["ส้ม","#FF8A2B"],["ฟ้า","#3EA2FF"],["ม่วง","#9B59E0"]],   // อา–ส
+  food: ["ชานมไข่มุก","ข้าวมันไก่","ส้มตำ","กาแฟเย็น","ขนมปังปิ้ง","โจ๊กร้อนๆ","ผลไม้รวม","ข้าวไข่เจียว","ซูชิ","โกโก้เย็น","ก๋วยเตี๋ยวเรือ","ช็อกโกแลต","นมเย็น","ข้าวเหนียวหมูปิ้ง","ไอติม","บิงซู","ขนมครก","สลัดผัก","ชาเขียว","น้ำมะพร้าว"],
+  "ช": ["เช้านี้สดใส คนไข้ยิ้มให้ตั้งแต่ราวด์แรก","งานเช้าไหลลื่น ส่งเวรตรงเวลาแน่นอน","จะได้คำชมจากคนไข้หรือญาติแบบไม่ทันตั้งตัว","มื้อเที่ยงวันนี้อร่อยกว่าปกติ","เพื่อนร่วมเวรช่วยกันดีมาก งานเบาลงครึ่งหนึ่ง","แสงแดดเช้าช่วยให้สดชื่นทั้งวัน","มีเรื่องให้หัวเราะในวอร์ดอย่างน้อยหนึ่งครั้ง","หมอราวด์อารมณ์ดี ไม่มีคำสั่งเปลี่ยนวุ่นวาย"],
+  "บ": ["เวรบ่ายราบรื่น เย็นนี้ฟ้าสวยระหว่างพัก","ญาติคนไข้ใจดี ขอบคุณหนูหลายรอบ","ได้กินมื้อเย็นแบบไม่ต้องรีบ","งานเอกสารเสร็จไวกว่าที่คิด","ส่งเวรดึกได้ครบ ไม่มีอะไรค้าง","มีขนมจากใครสักคนมาฝากในวอร์ด","คนไข้ใหม่น้อย ได้หายใจบ้าง","กลับบ้านแล้วจะนอนหลับสบาย"],
+  "ด": ["ดาวง่วงนอนจะแวะมาตอนตี 3 เตรียมขนมไว้สู้","คืนนี้สงบกว่าที่คิด คนไข้หลับดี","ได้งีบพักสายตาสั้นๆ อย่างน้อยหนึ่งรอบ","พระจันทร์คุ้มครอง งานคืนนี้ไม่มีเรื่องใหญ่","เพื่อนเวรดึกคุยสนุก เวลาผ่านไปไว","เช้ากลับบ้านจะเจอแดดอุ่นๆ กับเตียงนุ่มๆ","กาแฟแก้วแรกของคืนนี้จะอร่อยเป็นพิเศษ","ตี 4 จะได้ยินข่าวดีเล็กๆ"],
+  luck: ["ดวงความรัก: P'Black คิดถึงอยู่ 🩷","ดวงการเงิน: จะเจอของลดราคาที่อยากได้","ดวงเพื่อน: มีคนช่วยโดยไม่ต้องขอ","ดวงสุขภาพ: ดื่มน้ำครบ ร่างกายขอบคุณ","ดวงโชค: เลี้ยวไปเจอที่จอดรถว่างพอดี","ดวงพักผ่อน: วันหยุดถัดไปจะได้นอนเต็มอิ่ม"]
+};
+function ftRng(seed){ let x = 0; for (const ch of seed) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296); }
+function fortuneOf(b){
+  const c = b.cs[0], r = ftRng(`${dk(b.st)}-${b.cs.join("")}`), pick = a => a[Math.floor(r() * a.length)];
+  const birds = ["ฮารุ","ฮาคุ"], col = FT.color[b.st.getDay()], stars = 3 + Math.floor(r() * 2.6);
+  const run = (() => { let k = 0; for (let i = 0; i < 10; i++){ const t = new Date(b.st); t.setDate(t.getDate() - i); const md = DATA.months[key(t.getFullYear(), t.getMonth())]; if (md && sortS((md.people[DATA.me]||{})[t.getDate()]).length) k++; else break; } return k; })();
+  const lines = [pick(FT[c])];
+  if (b.cs.length > 1 || run >= 5) lines.push(b.cs.length > 1 ? "ควบยาววันนี้ แต่ดวงบอกว่าหนูผ่านได้สบาย 💪" : `ทำมา ${run} วันติดแล้ว ดวงบอกว่าวันหยุดใกล้เข้ามา 🛌`);
+  if (DATA.rainNext >= 50) lines.push(`ดวงวันนี้มีน้ำ (ฝน ${DATA.rainNext}%) พกร่มด้วยนะ ☔`);
+  return { bird: pick(birds), stars, col, food: pick(FT.food), num: 1 + Math.floor(r() * 99), lines, luck: pick(FT.luck), c };
+}
+function nextBlock(){ const n = now(); return myBlocks().find(x => x.st > n); }
+function openFortune(auto){
+  const b = nextBlock(); if (!b) return false;
+  const F = fortuneOf(b), el = document.createElement("div"); el.className = "lovebox";
+  const nm = b.cs.length > 1 ? b.cs.map(c=>SH[c].n.replace("เวร","")).join(" → ") : SH[b.cs[0]].n;
+  el.innerHTML = `<div class="lovecard ftcard"><div class="ftbird">${cute(SH[F.c].k,58)}<span>🐦</span></div><p class="lovet">🔮 ดวงเวร · ${nm} ${hm(b.st)}</p><p class="fts">${F.bird}จับใบดวงให้ · ${"★".repeat(F.stars)}${"☆".repeat(5-F.stars)}</p>
+    <div class="ftl">${F.lines.map(l=>`<p>${esc(l)}</p>`).join("")}</div>
+    <div class="ftg"><div><b style="background:${F.col[1]}"></b>สีมงคล<br><i>${F.col[0]}</i></div><div><span>🍡</span>ของกินนำโชค<br><i>${F.food}</i></div><div><span>🔢</span>เลขนำโชค<br><i>${F.num}</i></div></div>
+    <p class="ftk">${F.luck}</p><p class="loves">อ่านเล่นเพลินๆ นะ ไม่ใช่ดวงจริง 🐦 · แตะเพื่อปิด</p></div>`;
+  el.onclick = () => { el.classList.remove("on"); setTimeout(()=>{ el.remove(); if (auto && typeof auto === "function") auto(); }, 400); };
+  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); return true;
+}
 function openHealthHelp(){
   const st = (t, d) => `<li><b>${t}</b>${d ? `<br><span>${d}</span>` : ""}</li>`;
   $("sheet").innerHTML = `<div class="grab"></div><p class="big" style="font-size:22px">ตั้งคำสั่งลัด "เวรสุขภาพ"</p>
@@ -1483,9 +1519,13 @@ if (WR_AUTO) setTimeout(()=>{ DATA.settings.wrapSeen = WR_Y; send("saveSettings"
 const MS_PREV = new Date(WR_NOW.getFullYear(), WR_NOW.getMonth() - 1, 1), MS_KEY = `${MS_PREV.getFullYear()}-${MS_PREV.getMonth()}`;
 const MS_AUTO = !WR_AUTO && WR_NOW.getDate() <= 3 && DATA.settings.monthSeen !== MS_KEY && !!monthStats(MS_PREV.getFullYear(), MS_PREV.getMonth())?.total;   // ต้นเดือน: สรุปเดือนที่แล้ว ครั้งเดียว
 if (MS_AUTO) setTimeout(()=>{ DATA.settings.monthSeen = MS_KEY; send("saveSettings", DATA.settings); openMonthStory(MS_PREV.getFullYear(), MS_PREV.getMonth()); }, 700);
-if (DATA.love && !WR_AUTO && !MS_AUTO) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
+const FT_B = nextBlock(), FT_KEY = FT_B ? dk(FT_B.st) + FT_B.cs.join("") : "";
+const FT_AUTO = !WR_AUTO && !MS_AUTO && FT_B && FT_B.st - now() < 16 * 36e5 && DATA.settings.fortuneSeen !== FT_KEY;   // ก่อนเข้าเวร: ดวงเวร ครั้งเดียวต่อเวร
+const showLove = () => { if (!DATA.love) return; const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
   el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก P'Black 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
-  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); }, 900);
+  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); };
+if (FT_AUTO) setTimeout(()=>{ DATA.settings.fortuneSeen = FT_KEY; send("saveSettings", DATA.settings); openFortune(showLove); }, 800);
+if (!WR_AUTO && !MS_AUTO && !FT_AUTO) setTimeout(showLove, 900);
 </script>
 </body>
 </html>
