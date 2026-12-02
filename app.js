@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 85";
+const APP_VERSION = "2 ธ.ค. 69 · 86";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -2317,7 +2317,7 @@ const APP_HTML = [
 "if (!DATA.preview && !DATA.settings.notiAsked) setTimeout(notiIntro, 700);",
 "if (DATA.restored) setTimeout(()=>toast(\"\u0e01\u0e39\u0e49\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e32\u0e01 iCloud \u0e41\u0e25\u0e49\u0e27\"), 600);",
 "if (DATA.love) setTimeout(()=>{ const el = document.createElement(\"div\"); el.className = \"lovebox\"; el.onclick = () => { el.classList.remove(\"on\"); setTimeout(()=>el.remove(), 400); };",
-"  el.innerHTML = `<div class=\"lovecard\"><div class=\"lovee\">\ud83d\udc8c</div><p class=\"lovet\">\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e08\u0e32\u0e01\u0e41\u0e1f\u0e19</p><p class=\"lovem\">${esc(DATA.love)}</p><p class=\"loves\">\u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e34\u0e14</p></div>`;",
+"  el.innerHTML = `<div class=\"lovecard\"><div class=\"lovee\">\ud83d\udc8c</div><p class=\"lovet\">\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21 \u0e08\u0e32\u0e01 P'Black \ud83e\ude77</p><p class=\"lovem\">${esc(DATA.love)}</p><p class=\"loves\">\u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e34\u0e14</p></div>`;",
 "  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add(\"on\")); }, 900);",
 "</script>",
 "</body>",

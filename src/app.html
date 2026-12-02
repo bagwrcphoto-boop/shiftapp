@@ -1397,7 +1397,7 @@ function notiDone(){ if (DATA.settings.notiAsked) return; DATA.settings.notiAske
 if (!DATA.preview && !DATA.settings.notiAsked) setTimeout(notiIntro, 700);
 if (DATA.restored) setTimeout(()=>toast("กู้ข้อมูลจาก iCloud แล้ว"), 600);
 if (DATA.love) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
-  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความจากแฟน</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
+  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก P'Black 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
   document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); }, 900);
 </script>
 </body>
