@@ -154,6 +154,9 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;z-index:9;poin
 .tab i{font-size:24px}
 .tab.on{background:var(--tabOnBg);color:var(--tabOnFg);font-weight:700;box-shadow:var(--tabOnShadow)}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-150px);opacity:0;visibility:hidden;pointer-events:none;background:var(--title);color:var(--body);border-radius:16px;padding:10px 16px;font-size:14px;font-weight:600;transition:transform .3s,opacity .3s,visibility 0s .3s;z-index:30;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.lovebox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:28px;background:#0004;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}.lovebox.on{opacity:1}
+.lovecard{background:#FFF9FB;color:#4A1F33;border-radius:28px;padding:26px 22px 18px;text-align:center;max-width:340px;box-shadow:0 20px 60px #0003;transform:scale(.9);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}.lovebox.on .lovecard{transform:scale(1)}
+.lovee{font-size:46px;line-height:1}.lovet{font-weight:800;margin:8px 0 4px;color:#D9457F}.lovem{font-size:18px;line-height:1.55;margin:6px 0 12px}.loves{font-size:12px;color:#9A7A88}
 .hlhelp{padding-left:20px;margin:0;display:grid;gap:8px;font-size:14px}.hlhelp span{color:var(--sub,#888);font-size:12.5px}
 .hlrow{background:var(--card,#fff8);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:13.5px;display:grid;gap:6px}.hlrow div{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.hlrow .bad{color:#D9455F;font-weight:700}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .3s;pointer-events:auto}.restw{display:flex;gap:8px;align-items:flex-start;background:var(--oBg);color:var(--oFg);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:13.5px;font-weight:600}.restw span{font-weight:500;opacity:.85}
@@ -1393,6 +1396,9 @@ function notiIntro(){      // เปิดแอปครั้งแรก: ช
 function notiDone(){ if (DATA.settings.notiAsked) return; DATA.settings.notiAsked = true; send("saveSettings", DATA.settings); }
 if (!DATA.preview && !DATA.settings.notiAsked) setTimeout(notiIntro, 700);
 if (DATA.restored) setTimeout(()=>toast("กู้ข้อมูลจาก iCloud แล้ว"), 600);
+if (DATA.love) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
+  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความจากแฟน</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
+  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); }, 900);
 </script>
 </body>
 </html>

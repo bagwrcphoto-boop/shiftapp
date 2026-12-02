@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 83";
+const APP_VERSION = "2 ธ.ค. 69 · 84";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -535,6 +535,17 @@ async function scheduleAll(d) {
       n.setTriggerDate(at); await sched(n);
     }
   }
+  for (const b of all) {                       // 💌 เลิกเวรดึก (เวรที่ลงท้ายด้วยดึก) 2 นาทีหลังเลิก
+    const E = b.en.getTime(); if (b.cs[b.cs.length - 1] !== "ด" || E <= now.getTime() || E - now.getTime() > 4 * 864e5) continue;
+    const n = new Notification(); n.identifier = `shiftapp-love-${E}`; n.threadIdentifier = "shiftapp";
+    n.title = "💌 ข้อความจากแฟน"; n.body = lovePick(LOVE.night, dayNo(b.en)); n.setTriggerDate(new Date(E + 2 * 6e4)); await sched(n);
+  }
+  for (let i = 0; i < 14; i++) {               // 💌 วันสำคัญ 08:00
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 8), m = LOVE.days[`${pad(t.getMonth() + 1)}-${pad(t.getDate())}`];
+    if (!m || t <= now) continue;
+    const n = new Notification(); n.identifier = `shiftapp-loveday-${t.getTime()}`; n.threadIdentifier = "shiftapp";
+    n.title = "💌 ข้อความจากแฟน"; n.body = m; n.setTriggerDate(t); await sched(n);
+  }
   await scheduleCare(d, all, now);
   if (!before) return;
   const list = all.filter(x => x.st.getTime() - before * 6e4 > now.getTime()).slice(0, 40);
@@ -630,6 +641,16 @@ async function cacheAssets(style) { for (const k of assetKeys(style)) if (!fm.fi
 const APP_HTML = /*__HTML__*/"";
 const GAME_HTML = /*__GAME__*/"";
 
+// ข้อความจากแฟน: night = เลิกเวรดึก, any = สุ่มวันละครั้งตอนเปิดแอป, days = วันสำคัญ "MM-DD": ข้อความ (เด้ง 08:00)
+const LOVE = {"night": ["เลิกเวรดึกแล้ว เก่งมากเลยนะ กลับไปนอนพักให้เต็มที่", "ทั้งคืนดูแลคนอื่นมาแล้ว ตอนนี้ถึงเวลาดูแลตัวเองบ้างนะ", "ผ่านไปอีกหนึ่งคืนแล้ว ภูมิใจในตัวเธอมากๆ", "กินอะไรอุ่นๆ ก่อนนอนนะ ไม่ต้องรีบทำอะไรต่อแล้ว", "คืนนี้คงเหนื่อยมาก ขอบคุณที่สู้มาจนจบเวรนะ", "ปิดม่านให้มืดๆ แล้วนอนยาวๆ ไปเลย ฝันดีตอนเช้านะ", "คนไข้โชคดีที่มีพยาบาลอย่างเธอ แต่เราโชคดีกว่าอีก", "เวรดึกจบแล้ว ปล่อยเรื่องที่โรงพยาบาลไว้ที่นั่น แล้วกลับมาพักนะ", "ตาคงจะปิดแล้ว ขับรถกลับดีๆ นะ ถึงบ้านแล้วนอนเลย", "คืนที่ยาวที่สุดก็ผ่านมาได้ เธอแข็งแรงกว่าที่คิดเสมอ", "ไม่ว่าคืนนี้จะเจออะไรมา เธอทำดีที่สุดแล้วนะ", "ดื่มน้ำสักแก้ว อาบน้ำอุ่นๆ แล้วไปนอนกอดหมอนได้เลย", "พระอาทิตย์ขึ้นแล้ว แต่ของเธอคือเวลานอน หลับฝันดีนะ", "เก่งมากที่อดนอนทั้งคืนเพื่อดูแลคนอื่น พักผ่อนเยอะๆ นะ", "วันนี้ไม่ต้องตั้งปลุกเร็ว นอนให้พอก่อน เรื่องอื่นรอได้", "ฮารุกับฮาคุก็รอให้กลับมานอนพักนะ 🐦", "อีกหนึ่งเวรดึกที่ผ่านไปอย่างเก่ง ขอให้หลับสนิทนะ", "ถ้าคืนนี้มีเรื่องหนักใจ ตื่นมาค่อยเล่าให้ฟังนะ จะฟังทุกเรื่อง", "เหนื่อยแค่ไหนก็ผ่านมาได้ ตอนนี้ได้เวลาพักของคนเก่งแล้ว", "ทำงานกลางคืนมันยากจริงๆ แต่เธอทำได้ดีทุกครั้ง", "นอนให้อิ่มนะ ตื่นมาค่อยกินของอร่อยกัน", "ขอบคุณที่เป็นคนใจดีกับทุกคน แม้ตอนตีสามก็ตาม", "เวรดึกจบแล้ว เหลือแค่ทางกลับบ้านกับเตียงนุ่มๆ", "เป็นห่วงนะ ถึงบ้านแล้วพักเลย ไม่ต้องตอบก็ได้", "หนึ่งคืนที่ไม่ได้นอน คุ้มค่าเพราะมีคนได้รับการดูแลดีๆ จากเธอ"], "any": ["วันนี้ก็สู้ๆ นะ มีคนเป็นกำลังใจให้อยู่เสมอ", "ภูมิใจที่มีแฟนเป็นพยาบาลที่เก่งและใจดีแบบนี้", "อย่าลืมกินข้าวให้ตรงเวลานะ งานเยอะแค่ไหนก็ต้องกิน", "ดื่มน้ำเยอะๆ วันนี้ด้วยนะ เป็นห่วง", "ไม่ว่าวันนี้จะเจออะไร จำไว้ว่ามีคนรักรออยู่", "เหนื่อยก็พักได้นะ ไม่ต้องเก่งตลอดเวลาก็ได้", "ยิ้มของเธอทำให้วันของใครหลายคนดีขึ้น รวมถึงของเราด้วย", "ขอให้วันนี้เป็นวันที่ดี คนไข้น่ารัก งานไม่หนักนะ", "เธอเก่งกว่าที่ตัวเองคิดเยอะเลย", "ถ้าวันนี้หนัก กลับมาเล่าให้ฟังได้ทุกเรื่องนะ", "ทุกเวรที่ผ่านไป คือหลักฐานว่าเธอแข็งแกร่งมาก", "ขอบคุณที่ดูแลคนอื่นได้ดีขนาดนี้ อย่าลืมดูแลตัวเองด้วยนะ", "คิดถึงนะ วันนี้ก็เป็นอีกวันที่รักเธอ", "อีกไม่นานก็ได้วันหยุดแล้ว ไปหาอะไรอร่อยๆ กินกันนะ", "งานพยาบาลไม่ใช่งานง่าย แต่เธอทำให้มันดูง่ายเสมอ", "ขอให้เพื่อนร่วมเวรวันนี้น่ารักทุกคน", "หายใจลึกๆ ช้าๆ เธอทำได้แน่นอน", "วันนี้อากาศจะเป็นยังไงก็ไม่สำคัญ ขอแค่ใจเธอสดใสก็พอ", "เก่งมากที่ตื่นมาสู้อีกวัน", "ทำเต็มที่แล้วก็พอ ไม่ต้องสมบูรณ์แบบก็ได้", "มีอะไรให้ช่วยบอกได้เสมอนะ", "ฮารุกับฮาคุฝากบอกว่ารักนะ 🐦", "เธอคือคนที่ทำให้โลกนี้ใจดีขึ้นอีกนิด", "พักสายตาจากจอบ้าง ยืดเส้นยืดสายบ้างนะ", "ไม่ว่าจะเวรเช้า บ่าย หรือดึก ก็เป็นกำลังใจให้ทุกเวร", "วันไหนเหนื่อยๆ ขอให้นึกถึงวันหยุดที่จะได้อยู่ด้วยกัน", "ขอบคุณที่อดทนกับตารางเวรที่วุ่นวาย เธอเก่งมาก", "อย่าลืมกินขนมอร่อยๆ ให้รางวัลตัวเองบ้างนะ", "รักและเป็นห่วงเสมอ ไม่ว่าวันนี้จะยุ่งแค่ไหน", "ทุกครั้งที่เปิดแอปนี้ อยากให้รู้ว่ามีคนตั้งใจทำให้นะ", "เธอไม่ได้สู้คนเดียว มีคนอยู่ข้างๆ เสมอ", "ค่อยๆ ทำไปทีละอย่าง แล้วทุกอย่างจะผ่านไปได้", "วันนี้ขอให้ได้นั่งพักกินข้าวแบบไม่ต้องรีบนะ", "คนไข้ที่ได้เธอดูแลคือคนโชคดี", "ถ้ารู้สึกท้อ ให้รู้ว่าเราภูมิใจในตัวเธอมากแค่ไหน", "นอนพอไหม ถ้าไม่พอคืนนี้นอนเร็วๆ นะ", "ส่งกอดผ่านแอปนี้ไปให้หนึ่งที 🤗", "ขอให้วันนี้มีเรื่องให้ยิ้มอย่างน้อยหนึ่งเรื่อง", "งานหนักแค่ไหน เธอก็ยังน่ารักเสมอ", "ขอบคุณที่เป็นเธอ"], "days": {}};
+const LOVE_FILE = fm.joinPath(fm.documentsDirectory(), "shiftapp-love.txt");   // วันที่โชว์ข้อความสุ่มล่าสุด
+const dayNo = t => Math.floor((t.getTime() - t.getTimezoneOffset() * 6e4) / 864e5);
+const lovePick = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];   // วนครบทุกข้อความก่อนซ้ำ
+function loveToday() {             // เปิดแอปครั้งแรกของวัน → ข้อความสุ่ม 1 ข้อความ
+  const now = new Date(), k = String(dayNo(now));
+  if (fm.fileExists(LOVE_FILE) && fm.readString(LOVE_FILE) === k) return null;
+  fm.writeString(LOVE_FILE, k); return lovePick(LOVE.any, dayNo(now) * 7);
+}
 // ---------------- แอปสุขภาพ: คำสั่งลัดส่งข้อมูลนอน/ก้าวเดินมา แล้วรับเวลาปลุกกลับไป ----------------
 const HEALTH_FILE = fm.joinPath(fm.documentsDirectory(), "shiftapp-health.json");   // อยู่ในเครื่องเท่านั้น ไม่สำรองขึ้น iCloud / GitHub
 const WAKE_DEF = { on: true, "ช": "06:00", "บ": "13:30", "ด": "21:30" };
@@ -698,7 +719,8 @@ async function runApp() {
   const fromBackup = await restoreIfEmpty();
   let d = loadData();
   const wv = new WebView();
-  const payload = () => Object.assign({}, d, { health: healthView(d, loadHealth()), healthAt: (loadHealth() || {}).at || 0, hasKey: hasKey(), version: APP_VERSION, icloud: !!icloudFm(), restored: fromBackup });
+  const love = loveToday();
+  const payload = () => Object.assign({}, d, { love, health: healthView(d, loadHealth()), healthAt: (loadHealth() || {}).at || 0, hasKey: hasKey(), version: APP_VERSION, icloud: !!icloudFm(), restored: fromBackup });
   const js = v => JSON.stringify(v).replace(/</g, "\\u003c").split(String.fromCharCode(0x2028)).join("\\u2028").split(String.fromCharCode(0x2029)).join("\\u2029");
   let html = APP_HTML.replace("/*__DATA__*/null", js(payload()));
   const style0 = ((d.settings || {}).theme || {}).style || "glass", local = readAssets(style0);
