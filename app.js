@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 92";
+const APP_VERSION = "2 ธ.ค. 69 · 93";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -2691,6 +2691,10 @@ function wTheme(d, now) {
   if (t.style === "luxe") return { dark: false, g1: "#FFFFFF", g2: "#F8F4F2", b1: "#F6F0ED", b2: "#FFFFFF", title: "#2E2A2C", sub: "#A3989C", text: "#3A3436", accent: "#2E2A2C", onAccent: "#FFFFFF", card: "#F6F1EE", cardA: 0.9, offA: 0.95, pastA: 0.32, past: "#FFFFFF", shift: L };
   if (t.style === "satin") return { dark: true, g1: "#221B3C", g2: "#3A2148", b1: "#4A2F6E", b2: "#5A2C55", title: "#F7E3C0", sub: "#B7A3D2", text: "#EADFF2", accent: "#F3B6CF", onAccent: "#2A1E3E", card: "#FFFFFF", cardA: 0.1, offA: 0.1, pastA: 0.4, past: "#221B3C",
     shift: { "ช": ["#1E4A36", "#A6F2CC"], "บ": ["#22355E", "#C0D6FF"], "ด": ["#35285E", "#DED0FF"] } };
+  // มินิมอล / แพลนเนอร์ / Clay 3D: เดิมใช้หน้าตากระจก → ให้วิดเจ็ตตรงกับธีมในแอป
+  if (t.style === "minimal") return { dark: false, g1: "#FAF8F7", g2: "#FAF8F7", b1: "#FAF8F7", b2: "#FAF8F7", title: p.title, sub: p.sub, text: p.text, accent: p.accent, onAccent: "#FFFFFF", card: "#FFFFFF", cardA: 0.95, offA: 0.95, pastA: 0.32, past: "#FFFFFF", shift: { "ช": ["#D9F4E3", "#1F5A3B"], "บ": ["#DFEAFF", "#24427E"], "ด": ["#ECE4FF", "#4A2F8C"] } };
+  if (t.style === "planner") return { dark: false, g1: "#FBF5EC", g2: "#FBF5EC", b1: "#F6EEE2", b2: "#FFF8EF", title: p.title, sub: p.sub, text: p.text, accent: p.accent, onAccent: "#FFFFFF", card: "#FFFDF8", cardA: 1, offA: 0.95, pastA: 0.32, past: "#FFFDF8", shift: { "ช": ["#D9F4E3", "#1F5A3B"], "บ": ["#DFEAFF", "#24427E"], "ด": ["#ECE4FF", "#4A2F8C"] } };
+  if (t.style === "clay") return { dark: false, g1: p.tint, g2: p.tint, b1: mixHex(p.accent, "#FFFFFF", 0.72), b2: p.body, title: p.title, sub: p.sub, text: p.text, accent: p.accent, onAccent: "#FFFFFF", card: p.body, cardA: 1, offA: 0.95, pastA: 0.32, past: p.body, shift: { "ช": ["#D9F4E3", "#1F5A3B"], "บ": ["#DFEAFF", "#24427E"], "ด": ["#ECE4FF", "#4A2F8C"] } };
   if (t.style === "dark") {
     const q = p.dark;
     return { dark: true, g1: q.body, g2: q.card, b1: q.blobs[0], b2: q.blobs[1], title: q.title, sub: q.sub, text: q.title, accent: q.accent, onAccent: q.body,
