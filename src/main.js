@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 82";
+const APP_VERSION = "2 ธ.ค. 69 · 83";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -498,6 +498,13 @@ function wxLines(W, b) {            // ไป = 1 ชม. ก่อนเข้�
 async function scheduleAll(d) {
   const before = +d.settings.notify, now = new Date(), all = shiftBlocks(allMyShifts(d));   // เวรต่อกันเตือนครั้งเดียวตอนเริ่ม
   const W = await loadWx(d);
+  const H = loadHealth();
+  if (!(H && Date.now() - H.at < 2 * 864e5)) for (const b of all) {   // ปลุกด้วยแจ้งเตือน (มีเสียง) ถ้ายังไม่ได้ตั้งคำสั่งลัดปลุกจริง
+    const at = wakeAt(d, b); if (!at || at <= now || at - now > 3 * 864e5) continue;
+    const n = new Notification(); n.identifier = `shiftapp-wake-${b.st.getTime()}`; n.threadIdentifier = "shiftapp";
+    n.title = `⏰ ตื่นไป${SH[b.c].n} ${hhmm(b.st)}`; n.body = "ได้เวลาตื่นแล้ว สู้ๆ นะ"; n.setTriggerDate(at);
+    n.sound = "default"; await sched(n);   // ปลุกต้องมีเสียงเสมอ
+  }
   if (W) for (const b of all) {                // เตือนอากาศ 2 ชม. ก่อนเข้าเวร (เฉพาะเวรที่มีพยากรณ์)
     const at = new Date(b.st.getTime() - 2 * 36e5); if (at <= now || b.en.getTime() + 36e5 > W.h[W.h.length - 1][0] + 36e5) continue;
     const L = wxLines(W, b); if (!L.length) continue;
@@ -678,11 +685,14 @@ async function runHealth(p) {      // รันจากคำสั่งลั
       if (!(await Notification.allPending()).some(x => x.identifier === n.identifier)) await n.schedule();
     }
   }
-  const w = wakeOf(d);
-  if (!w.on || !nb) return "";
-  const [hh, mm] = String(w[nb.c] || "").split(":").map(Number); if (isNaN(hh)) return "";
-  const at = new Date(nb.st); at.setHours(hh, mm || 0, 0, 0); if (at >= nb.st) at.setDate(at.getDate() - 1);
-  return at > now && at - now < 24 * 36e5 ? hhmm(at) : "";
+  const at = nb && wakeAt(d, nb);
+  return at && at > now && at - now < 24 * 36e5 ? hhmm(at) : "";
+}
+function wakeAt(d, b) {            // เวลาปลุกของเวร b ตามที่ตั้งไว้ (ก่อนเริ่มเวร ไม่เกิน 24 ชม.)
+  const w = wakeOf(d); if (!w.on) return null;
+  const [hh, mm] = String(w[b.c] || "").split(":").map(Number); if (isNaN(hh)) return null;
+  const at = new Date(b.st); at.setHours(hh, mm || 0, 0, 0); if (at >= b.st) at.setDate(at.getDate() - 1);
+  return at;
 }
 async function runApp() {
   const fromBackup = await restoreIfEmpty();
