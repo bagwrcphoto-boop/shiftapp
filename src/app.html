@@ -135,7 +135,7 @@ body.gaming{overflow:hidden;height:100vh}body.gaming .tabs{display:none}
 .set .l{font-size:15px;display:flex;align-items:center;gap:8px;font-weight:500}
 .set .l i{font-size:20px;color:var(--accent)}
 .set .r{font-size:14px;color:var(--sub);text-align:right}
-select{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--nbBg);color:var(--text);-webkit-appearance:none;appearance:none}
+select,input[type=time]{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--nbBg);color:var(--text);-webkit-appearance:none;appearance:none}
 .sw{width:52px;height:32px;flex:0 0 52px;border-radius:16px;background:var(--line);position:relative;transition:.2s}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 4px rgba(0,0,0,.15)}
 .sw.on{background:var(--accent)}.sw.on::after{left:23px}
@@ -154,6 +154,8 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;z-index:9;poin
 .tab i{font-size:24px}
 .tab.on{background:var(--tabOnBg);color:var(--tabOnFg);font-weight:700;box-shadow:var(--tabOnShadow)}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-150px);opacity:0;visibility:hidden;pointer-events:none;background:var(--title);color:var(--body);border-radius:16px;padding:10px 16px;font-size:14px;font-weight:600;transition:transform .3s,opacity .3s,visibility 0s .3s;z-index:30;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.hlhelp{padding-left:20px;margin:0;display:grid;gap:8px;font-size:14px}.hlhelp span{color:var(--sub,#888);font-size:12.5px}
+.hlrow{background:var(--card,#fff8);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:13.5px;display:grid;gap:6px}.hlrow div{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.hlrow .bad{color:#D9455F;font-weight:700}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .3s;pointer-events:auto}.restw{display:flex;gap:8px;align-items:flex-start;background:var(--oBg);color:var(--oFg);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:13.5px;font-weight:600}.restw span{font-weight:500;opacity:.85}
 .trow{display:flex;gap:8px;align-items:center;border-radius:16px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;background:var(--mBg);color:var(--mFg)}.trow.sell{background:var(--oBg);color:var(--oFg)}.trow>div{flex:1}.trow span{opacity:.85}
 .tpaid{border:0;border-radius:12px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;background:var(--oBg);color:var(--oFg)}.tpaid.on{background:var(--mBg);color:var(--mFg)}
@@ -278,6 +280,14 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
     <div class="set"><span class="l"><span class="rwi" style="width:26px;height:26px;font-size:15px">!</span>เตือนพักไม่พอ (ทำติด 16 ชม. / 6 วันติด)</span><div class="sw" id="cRest" onclick="this.classList.toggle('on');saveSettings();renderAll()"></div></div>
     <p class="note" style="margin-top:6px">กินข้าว: เวรเช้า 12:00 · บ่าย 20:00 · ดึก 03:00<br>เตือนเฉพาะช่วงที่มีเวร วันหยุดไม่เตือน</p>
   </div>
+  <div class="card"><p class="lbl">แอปสุขภาพ · ปลุก · Apple Watch</p>
+    <div class="set"><span class="l"><i data-i="bell"></i>แจ้งเตือนมีเสียง (Apple Watch สั่นด้วย)</span><div class="sw" id="setLoud" onclick="this.classList.toggle('on');saveSettings()"></div></div>
+    <div class="set"><span class="l"><i data-i="timer"></i>ตั้งปลุกตามเวรอัตโนมัติ</span><div class="sw" id="wOn" onclick="this.classList.toggle('on');saveSettings()"></div></div>
+    <div class="set"><span class="l" style="padding-left:28px">ปลุกเวรเช้า</span><input type="time" id="wช" onchange="saveSettings()"></div>
+    <div class="set"><span class="l" style="padding-left:28px">ปลุกเวรบ่าย</span><input type="time" id="wบ" onchange="saveSettings()"></div>
+    <div class="set"><span class="l" style="padding-left:28px">ปลุกเวรดึก</span><input type="time" id="wด" onchange="saveSettings()"></div>
+    <p class="note" id="hlNote" style="margin:6px 0 10px"></p>
+    <button class="btn" style="width:100%" onclick="openHealthHelp()">วิธีตั้งคำสั่งลัด (ทำครั้งเดียว)</button></div>
   <div class="card">
     <div class="set"><span class="l"><i data-i="user"></i>ชื่อในตาราง</span><span class="r" id="setName"></span></div>
     <div class="set"><span class="l"><i data-i="key"></i>Claude key</span><span class="r" id="setKeyC"></span></div>
@@ -633,6 +643,8 @@ function openDay(d){
   if (warn.length) rows += `<div class="restw">${ic("warn")}<div>${warn.map(w=>esc(w.t)).join("<br>")}<br><span>พักผ่อนให้พอ ดื่มน้ำเยอะๆ นะ</span></div></div>`;
   const cg = md && md.chg && Date.now() - md.chg.at < 7 * 864e5 && md.chg.days.includes(d) ? (md.chg.from || {})[d] : null;   // เวรเพิ่งเปลี่ยนจากการอัปรูปใหม่
   if (cg != null) rows += `<div class="restw chgw"><span class="chgb" style="position:static">ใหม่</span><div>${cg === "role" ? "หน้าที่ (สี) เปลี่ยนจากตารางเดิม" : `เดิม: <b>${cg ? sortS(cg).map(x=>SH[x].n).join(" + ") : "วันหยุด"}</b> → ตอนนี้: <b>${s.length ? s.map(x=>SH[x].n).join(" + ") : "วันหยุด"}</b>`}</div></div>`;
+  const hv = s.map(c => [c, (DATA.health || {})[`${viewY}-${viewM+1}-${d}-${c}`]]).filter(x => x[1]);
+  if (hv.length) rows += `<div class="hlrow">${hv.map(([c, v]) => `<div><b>${SH[c].n}</b>${v.sl != null ? `<span class="${v.sl < 300 ? "bad" : ""}">😴 นอนก่อนเวร ${(v.sl/60).toFixed(1)} ชม.${v.bed ? " (เวลาบนเตียง)" : ""}</span>` : ""}${v.st ? `<span>👟 ${v.st.toLocaleString()} ก้าว</span>` : ""}</div>`).join("")}</div>`;
   rows += tradeRows(d);
   if (md && Object.keys(md.people).length > 1 && s.length < 3) rows += `<button class="buyb" onclick="openAct(${d},'buy')">${ic("work")}ซื้อเวร (ขึ้นแทนคนอื่น)</button>`;
   $("sheet").innerHTML = `<div class="grab"></div>
@@ -959,7 +971,11 @@ function renderSet(){
   $("setAutoDark").classList.toggle("on", DATA.settings.autoDark !== false);
   for (const [id, k] of [["cWater","water"],["cMeal","meal"],["cNight","night"],["cCoffee","coffee"],["cSleep","sleep"],["cRest","rest"]]) $(id).classList.toggle("on", !!c[k]);
   $("cWaterH").value = String(c.waterH);
+  const w = wakeS(); $("wOn").classList.toggle("on", !!w.on); for (const k of ["ช","บ","ด"]) $("w" + k).value = w[k];
+  $("setLoud").classList.toggle("on", DATA.settings.loud !== false);
+  $("hlNote").textContent = DATA.healthAt ? `ข้อมูลสุขภาพล่าสุด ${new Date(DATA.healthAt).toLocaleString("th-TH", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} น.` : "ยังไม่เคยได้ข้อมูลจากแอปสุขภาพ";
 }
+const wakeS = () => Object.assign({on:true, "ช":"06:00", "บ":"13:30", "ด":"21:30"}, DATA.settings.wake || {});
 const careS = () => Object.assign({water:true, waterH:2, meal:true, night:true, coffee:false, sleep:true, rest:true}, DATA.settings.care || {});
 function saveSettings(){
   DATA.settings.notify = +$("setNotify").value;
@@ -969,6 +985,8 @@ function saveSettings(){
   DATA.settings.ai = $("setAI").value;
   DATA.settings.care = {water:$("cWater").classList.contains("on"), waterH:+$("cWaterH").value, meal:$("cMeal").classList.contains("on"),
     night:$("cNight").classList.contains("on"), coffee:$("cCoffee").classList.contains("on"), sleep:$("cSleep").classList.contains("on"), rest:$("cRest").classList.contains("on")};
+  DATA.settings.wake = {on:$("wOn").classList.contains("on"), "ช":$("wช").value || "06:00", "บ":$("wบ").value || "13:30", "ด":$("wด").value || "21:30"};
+  DATA.settings.loud = $("setLoud").classList.contains("on");
   send("saveSettings", DATA.settings); toast("บันทึกการตั้งค่าแล้ว");
 }
 
@@ -1138,6 +1156,26 @@ function ckSave(){
   if (next) checkDay(next); else renderResult();
 }
 /* ===== วางรหัสเวร: "เวร 2569-11 | 1ดช 2บ 6ช ..." ===== */
+function openHealthHelp(){
+  const st = (t, d) => `<li><b>${t}</b>${d ? `<br><span>${d}</span>` : ""}</li>`;
+  $("sheet").innerHTML = `<div class="grab"></div><p class="big" style="font-size:22px">ตั้งคำสั่งลัด "เวรสุขภาพ"</p>
+    <p class="hello" style="font-size:14px;margin:4px 0 10px">แอปคำสั่งลัด → + สร้างใหม่ ตั้งชื่อ <b>เวรสุขภาพ</b> แล้วเพิ่มตามนี้</p>
+    <ol class="hlhelp">
+    ${st("ค้นหาตัวอย่างสุขภาพ (Find Health Samples)", "ชนิด = การวิเคราะห์การนอนหลับ · วันที่เริ่ม อยู่ใน 7 วันล่าสุด")}
+    ${st("ทำซ้ำกับแต่ละรายการ (Repeat with Each)", "ข้างในใส่ ข้อความ: วันที่เริ่ม|วันที่สิ้นสุด|ค่า<br>แตะวันที่แต่ละตัว → รูปแบบ ISO 8601 + เปิดรวมเวลา")}
+    ${st("รวมข้อความ (Combine Text)", "ผลการทำซ้ำ · คั่นด้วย บรรทัดใหม่")}
+    ${st("ค้นหาตัวอย่างสุขภาพ อีกอัน", "ชนิด = ก้าว · 7 วันล่าสุด · จัดกลุ่มตาม ชั่วโมง")}
+    ${st("ทำซ้ำ + ข้อความ: วันที่เริ่ม|ค่า", "วันที่ ISO 8601 + เวลา เหมือนเดิม แล้ว รวมข้อความ คั่นบรรทัดใหม่")}
+    ${st("พจนานุกรม (Dictionary)", "sleep = ข้อความรวมอันแรก · steps = ข้อความรวมอันที่สอง")}
+    ${st("Scriptable: Run Script", "สคริปต์ = แอปเวร (ตัวที่เปิดแอปนี้) · Parameter = พจนานุกรม · ปิด Run In App")}
+    ${st("ถ้า (If) ผลคำสั่งลัด มีค่าใดๆ", "ข้างในใส่ สร้างการปลุก (Create Alarm) เวลา = ผลคำสั่งลัด · ชื่อ ⏰ เวร")}
+    </ol>
+    <p class="h3" style="margin-top:12px">ให้รันเองทุกวัน</p>
+    <ol class="hlhelp">${st("ระบบอัตโนมัติ → เวลาของวัน 20:00 ทุกวัน → เวรสุขภาพ", "เลือก รันทันที (ไม่ต้องถาม) — ตั้งปลุกเวรพรุ่งนี้")}
+    ${st("ระบบอัตโนมัติ → นาฬิกาปลุก → ถูกหยุด → เวรสุขภาพ", "ตื่นแล้วเช็คว่านอนพอไหม ถ้าไม่ถึง 5 ชม. จะเตือน")}</ol>
+    <p class="note" style="margin-top:10px">ครั้งแรกจะถามสิทธิ์อ่านแอปสุขภาพ กด อนุญาต · ข้อมูลอยู่ในเครื่องนี้เท่านั้น<br>Apple Watch: เตือนขึ้นที่นาฬิกาเมื่อไอโฟนล็อกอยู่ · แอป Watch → การแจ้งเตือน → เปิดสะท้อน Scriptable<br>การปลุกที่ตั้งไว้จะค้างในแอปนาฬิกา ลบทิ้งได้เป็นครั้งคราว</p>`;
+  openSheet();
+}
 function openPaste(){
   $("sheet").innerHTML = `<div class="grab"></div><p class="big" style="font-size:22px">วางรหัสเวร</p>
     <p class="hello" style="font-size:14px;margin:4px 0 10px">ก๊อปรหัสที่ได้มาวางตรงนี้ เช่น <b>เวร 2569-11 | 1ดช 2บ 6ช</b></p>

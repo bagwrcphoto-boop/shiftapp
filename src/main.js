@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "30 พ.ย. 69 · 80";
+const APP_VERSION = "2 ธ.ค. 69 · 81";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -453,11 +453,11 @@ function shiftBlocks(list) {
   for (const x of list) { const b = out[out.length - 1]; if (b && x.st.getTime() === b.en.getTime()) { b.en = x.en; b.cs.push(x.c); b.rs.push(x.r); } else out.push({ c: x.c, st: x.st, en: x.en, cs: [x.c], rs: [x.r] }); }
   return out;
 }
-let NEWIDS = null;
-async function sched(n) { await n.schedule(); if (NEWIDS) NEWIDS.add(n.identifier); }
+let NEWIDS = null, LOUD = true;   // LOUD: มีเสียง → Apple Watch สั่นเตือนด้วย (แจ้งเตือนเงียบจะไม่สั่นที่นาฬิกา)
+async function sched(n) { if (LOUD) n.sound = "default"; await n.schedule(); if (NEWIDS) NEWIDS.add(n.identifier); }
 async function syncNotifications(d) {      // ตั้งชุดใหม่ก่อน (id เดิมจะถูกแทนที่) แล้วค่อยลบอันที่ไม่ใช้แล้ว → ถ้าถูกตัดกลางคันก็ไม่หายหมด
   const old = (await Notification.allPending()).filter(n => n.threadIdentifier === "shiftapp").map(n => n.identifier);
-  NEWIDS = new Set();
+  NEWIDS = new Set(); LOUD = d.settings.loud !== false;
   try { await scheduleAll(d); } catch (e) { NEWIDS = null; throw e; }      // ล้มกลางคัน → เก็บของเดิมไว้
   const gone = old.filter(id => !NEWIDS.has(id)); NEWIDS = null;
   if (gone.length) await Notification.removePending(gone);
@@ -582,11 +582,72 @@ async function cacheAssets(style) { for (const k of assetKeys(style)) if (!fm.fi
 const APP_HTML = /*__HTML__*/"";
 const GAME_HTML = /*__GAME__*/"";
 
+// ---------------- แอปสุขภาพ: คำสั่งลัดส่งข้อมูลนอน/ก้าวเดินมา แล้วรับเวลาปลุกกลับไป ----------------
+const HEALTH_FILE = fm.joinPath(fm.documentsDirectory(), "shiftapp-health.json");   // อยู่ในเครื่องเท่านั้น ไม่สำรองขึ้น iCloud / GitHub
+const WAKE_DEF = { on: true, "ช": "06:00", "บ": "13:30", "ด": "21:30" };
+const wakeOf = d => Object.assign({}, WAKE_DEF, (d.settings || {}).wake || {});
+const SHORT_SLEEP = 300;   // นาที: นอนน้อยกว่า 5 ชม. ก่อนเวร = เตือน
+function loadHealth() { try { return fm.fileExists(HEALTH_FILE) ? JSON.parse(fm.readString(HEALTH_FILE)) : null; } catch (e) { return null; } }
+// sleep = บรรทัดละ "เริ่ม|จบ|ชนิด", steps = บรรทัดละ "เริ่ม|จำนวน" (คำสั่งลัดจัดกลุ่มรายชั่วโมง) วันที่แบบ ISO 8601
+function parseHealth(p, old) {
+  if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { p = {}; } }
+  const rows = v => (Array.isArray(v) ? v.join("\n") : String(v || "")).split(/\n+/).map(l => l.split("|").map(x => x.trim())).filter(a => a.length > 1);
+  const sl = {}, st = {};
+  for (const [a, b, v] of ((old && old.sleep) || [])) sl[a] = [a, b, v];
+  for (const [t, n] of ((old && old.steps) || [])) st[t] = [t, n];
+  let bad = 0;
+  for (const [a, b, v = ""] of rows(p && p.sleep)) {
+    const s = +new Date(a), e = +new Date(b);
+    if (!s || !e || e <= s) { bad++; continue; }
+    if (/awake|ตื่น/i.test(v)) continue;
+    sl[s] = [s, e, /bed|เตียง/i.test(v) ? 0 : 1];      // 1 = หลับจริง (Apple Watch), 0 = อยู่บนเตียง/ตารางนอน
+  }
+  for (const [t, n] of rows(p && p.steps)) { const s = +new Date(t), k = +String(n).replace(/[^\d.]/g, ""); if (!s) { bad++; continue; } st[s] = [s, k]; }
+  const cut = Date.now() - 35 * 864e5;
+  return { at: Date.now(), bad, sleep: Object.values(sl).filter(x => x[1] > cut), steps: Object.values(st).filter(x => x[0] > cut) };
+}
+function sleepBefore(H, st) {      // นอนช่วง 16 ชม. ก่อนเริ่มเวร (รวมงีบ) ข้อมูลหลายแหล่งซ้อนกันนับครั้งเดียว
+  const t1 = st.getTime(), t0 = t1 - 16 * 36e5;
+  const run = kind => { const iv = H.sleep.filter(x => x[2] === kind && x[1] > t0 && x[0] < t1).map(x => [Math.max(x[0], t0), Math.min(x[1], t1)]).sort((a, b) => a[0] - b[0]);
+    let tot = 0, cs = -1, ce = -1; for (const [a, b] of iv) { if (a > ce) { if (ce > cs) tot += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); } if (ce > cs) tot += ce - cs; return Math.round(tot / 6e4); };
+  const real = run(1); if (real) return { m: real, bed: false };
+  const bed = run(0); return bed ? { m: bed, bed: true } : null;
+}
+function healthView(d, H) {        // { "2026-12-3-ช": { sl: นาที, bed, st: ก้าว } } ให้หน้าวันในปฏิทิน
+  if (!H || !(H.sleep.length || H.steps.length)) return null;
+  const from = Math.min(...H.sleep.map(x => x[0]), ...H.steps.map(x => x[0])), now = Date.now(), out = {};
+  for (const x of allMyShifts(d)) {
+    const s = x.st.getTime(); if (s < from || s > now + 36e5 * 16) continue;
+    const v = {}, sb = sleepBefore(H, x.st); if (sb) { v.sl = sb.m; v.bed = sb.bed; }
+    if (s < now) { const e = x.en.getTime(); v.st = H.steps.filter(y => y[0] >= s && y[0] < e).reduce((a, y) => a + y[1], 0); }
+    if (v.sl != null || v.st) { const k = x.st; out[`${k.getFullYear()}-${k.getMonth() + 1}-${k.getDate()}-${x.c}`] = v; }
+  }
+  return out;
+}
+async function runHealth(p) {      // รันจากคำสั่งลัด: เก็บข้อมูล → เตือนนอนน้อย → คืนเวลาปลุก "HH:MM" (ไม่มีเวรใน 24 ชม. = ว่าง)
+  const d = loadData(), H = parseHealth(p, loadHealth()), now = new Date();
+  fm.writeString(HEALTH_FILE, JSON.stringify(H));
+  const nb = shiftBlocks(allMyShifts(d)).find(b => b.st > now);
+  if (nb && nb.st - now < 6 * 36e5) {          // เวรใกล้ถึงแล้ว นอนน้อย → เตือน (ครั้งเดียวต่อเวร)
+    const sb = sleepBefore(H, nb.st);
+    if (sb && sb.m < SHORT_SLEEP) {
+      const n = new Notification(); n.identifier = `shiftapp-short-${nb.st.getTime()}`; n.threadIdentifier = "shiftapp";
+      n.title = `😴 นอนไป ${(sb.m / 60).toFixed(1)} ชม. ก่อน${SH[nb.c].n}`; n.body = "วันนี้ดื่มน้ำเยอะๆ งีบตอนพักได้ก็งีบนะ";
+      if (d.settings.loud !== false) n.sound = "default";
+      if (!(await Notification.allPending()).some(x => x.identifier === n.identifier)) await n.schedule();
+    }
+  }
+  const w = wakeOf(d);
+  if (!w.on || !nb) return "";
+  const [hh, mm] = String(w[nb.c] || "").split(":").map(Number); if (isNaN(hh)) return "";
+  const at = new Date(nb.st); at.setHours(hh, mm || 0, 0, 0); if (at >= nb.st) at.setDate(at.getDate() - 1);
+  return at > now && at - now < 24 * 36e5 ? hhmm(at) : "";
+}
 async function runApp() {
   const fromBackup = await restoreIfEmpty();
   let d = loadData();
   const wv = new WebView();
-  const payload = () => Object.assign({}, d, { hasKey: hasKey(), version: APP_VERSION, icloud: !!icloudFm(), restored: fromBackup });
+  const payload = () => Object.assign({}, d, { health: healthView(d, loadHealth()), healthAt: (loadHealth() || {}).at || 0, hasKey: hasKey(), version: APP_VERSION, icloud: !!icloudFm(), restored: fromBackup });
   const js = v => JSON.stringify(v).replace(/</g, "\\u003c").split(String.fromCharCode(0x2028)).join("\\u2028").split(String.fromCharCode(0x2029)).join("\\u2029");
   let html = APP_HTML.replace("/*__DATA__*/null", js(payload()));
   const style0 = ((d.settings || {}).theme || {}).style || "glass", local = readAssets(style0);
@@ -797,6 +858,8 @@ if (config.runsInWidget || config.runsInAccessoryWidget) {
   if (!fm.fileExists(stamp) || Date.now() - +fm.readString(stamp) > 30 * 6e4) {
     try { await syncNotifications(wd); fm.writeString(stamp, String(Date.now())); } catch (e) { console.log("widget notify: " + e); }
   }
+} else if (typeof args !== "undefined" && args.shortcutParameter && (args.shortcutParameter.sleep != null || args.shortcutParameter.steps != null || /"(sleep|steps)"/.test(String(args.shortcutParameter)))) {   // คำสั่งลัด "เวรสุขภาพ"
+  Script.setShortcutOutput(await runHealth(args.shortcutParameter));
 } else if (config.runsWithSiri || config.runsFromShortcut) {   // "หวัดดี Siri เวรถัดไป"
   const ans = siriAnswer(loadData(), new Date());
   if (config.runsWithSiri) Speech.speak(ans);
