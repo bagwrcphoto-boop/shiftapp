@@ -175,6 +175,7 @@ i.ui{display:inline-flex;width:1.25em;height:1.25em;vertical-align:-.25em;flex:n
 .fts{font-size:14px;color:#9A6A80;margin:2px 0 8px}.fts{letter-spacing:.2px}.ftl p{font-size:17px;line-height:1.5;margin:4px 0}.ftg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
 .ftg div{background:#FFF0F6;border-radius:16px;padding:8px 4px;font-size:12px;color:#8A6475;line-height:1.35}.ftg i{font-style:normal;font-weight:700;color:#4A1F33;font-size:14px}.ftg b{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 4px;box-shadow:0 0 0 3px #fff}.ftg span{display:block;font-size:20px}
 .ftk{font-size:14px;color:#B04A78;font-weight:600;margin:6px 0 10px}
+.pbk{display:inline-block;width:38px;height:38px;vertical-align:-11px;margin:0 2px}.pbk svg{width:100%;height:100%;overflow:visible}
 .lovebox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:28px;background:#0004;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}.lovebox.on{opacity:1}
 .lovecard{background:#FFF9FB;color:#4A1F33;border-radius:28px;padding:26px 22px 18px;text-align:center;max-width:340px;box-shadow:0 20px 60px #0003;transform:scale(.9);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}.lovebox.on .lovecard{transform:scale(1)}
 .lovee{font-size:46px;line-height:1}.lovet{font-weight:800;margin:8px 0 4px;color:#D9457F}.lovem{font-size:18px;line-height:1.55;margin:6px 0 12px}.loves{font-size:12px;color:#9A7A88}
@@ -1522,7 +1523,7 @@ if (MS_AUTO) setTimeout(()=>{ DATA.settings.monthSeen = MS_KEY; send("saveSettin
 const FT_B = nextBlock(), FT_KEY = FT_B ? dk(FT_B.st) + FT_B.cs.join("") : "";
 const FT_AUTO = !WR_AUTO && !MS_AUTO && FT_B && FT_B.st - now() < 16 * 36e5 && DATA.settings.fortuneSeen !== FT_KEY;   // ก่อนเข้าเวร: ดวงเวร ครั้งเดียวต่อเวร
 const showLove = () => { if (!DATA.love) return; const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
-  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก P'Black 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
+  el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก <span class="pbk">${UICON.pblack}</span> 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
   document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); };
 if (FT_AUTO) setTimeout(()=>{ DATA.settings.fortuneSeen = FT_KEY; send("saveSettings", DATA.settings); openFortune(showLove); }, 800);
 if (!WR_AUTO && !MS_AUTO && !FT_AUTO) setTimeout(showLove, 900);
