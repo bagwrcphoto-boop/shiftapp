@@ -251,7 +251,7 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
     <div><p class="hello" id="sumTitle"></p><h1 class="big" id="sumH">สรุปเดือนนี้</h1></div>
     <div class="row"><button class="nb" onclick="sumMove(-1)" aria-label="ก่อนหน้า"><i data-i="l"></i></button><button class="nb" onclick="sumMove(1)" aria-label="ถัดไป"><i data-i="r"></i></button></div>
   </div>
-  <button class="wrapb" onclick="openWrapped(new Date().getFullYear())">🎁 <span id="wrapBtnT">สรุปปีของหนู</span></button>
+  <button class="wrapb" onclick="SUMMODE==='y'?openWrapped(viewY):openMonthStory(viewY,viewM)"><span id="wrapBtnT">🎁 สรุปปีของหนู</span></button>
   <div class="seg"><button id="segM" class="on" onclick="setSumMode('m')">เดือนนี้</button><button id="segY" onclick="setSumMode('y')">ทั้งปี</button></div>
   <div class="grid2" id="sumStats" style="margin-bottom:14px"></div>
   <div class="card"><p class="h3" style="margin-bottom:10px">สัดส่วนเวร</p><div class="bar" id="sumBar"></div><div class="chips" id="sumLegend"></div></div>
@@ -880,6 +880,7 @@ function renderYear(){
     ${tr.length?`<div class="li"><span>${ic("work")}ซื้อเวร / ขายเวร</span><b>${buy.length} / ${sell.length}</b></div><div class="li"><span>${ic("check")}เงินซื้อ-ขายสุทธิ</span><b>${net>=0?"+":"−"}${baht(Math.abs(net))}</b></div>`:""}`;
 }
 function renderSum(){
+  if ($("wrapBtnT")) $("wrapBtnT").textContent = SUMMODE === "y" ? `🎁 สรุปปี ${viewY+543} ของหนู` : `📖 สรุปเดือน${MONTHS[viewM]}แบบสตอรี่`;
   $("segM").classList.toggle("on", SUMMODE==="m"); $("segY").classList.toggle("on", SUMMODE==="y");
   if (SUMMODE === "y") return renderYear();
   $("sumH").textContent = "สรุปเดือนนี้"; $("sumShare").style.display = ""; $("sumShare").lastChild.textContent = "แชร์สรุปเดือนนี้เป็นรูป (ส่ง LINE ได้)";
@@ -1203,6 +1204,9 @@ function openWrapped(y){
     `<div class="k">ได้พักทั้งหมด</div><div class="n">${S.off}</div><div class="u">วัน</div><div class="sm">ปีหน้าขอให้ได้พักเยอะกว่านี้นะ 🛌</div>`,
     `<div class="n" style="font-size:56px">🩷</div><div class="love">ขอบคุณที่สู้มาทั้งปีนะหนู<br>ปีหน้าพี่ก็จะอยู่ข้างๆ เหมือนเดิม</div><div class="u" style="margin-top:12px">— P'Black</div><button class="wbtn" onclick="event.stopPropagation();shareWrapped(${y})">แชร์รูปสรุปปี</button>`
   ].map((h, i) => [h, BG[i]]).filter(x => x[0]);
+  storyShow(sl);
+}
+function storyShow(sl){            // สไลด์แบบสตอรี่ (ใช้ทั้งสรุปปีและสรุปเดือน)
   const el = document.createElement("div"); el.className = "wrap";
   el.innerHTML = `<div class="bars">${sl.map(()=>"<i></i>").join("")}</div><button class="wx" aria-label="ปิด">×</button>` + sl.map(([h,bg]) => `<div class="sl" style="background:linear-gradient(160deg,${bg})"><div class="tapz"><div data-d="-1"></div><div data-d="1"></div></div>${h}</div>`).join("");
   document.body.appendChild(el); if (!document.body.classList.contains("lock")){ LOCKY = window.scrollY; document.body.style.top = -LOCKY + "px"; document.body.classList.add("lock"); }
@@ -1213,6 +1217,30 @@ function openWrapped(y){
   el.querySelectorAll(".tapz div").forEach(t => t.onclick = () => { const d = +t.dataset.d; if (d > 0 && i === S2.length-1) close(); else show(i + d); });
   show(0); requestAnimationFrame(()=>el.classList.add("on"));
 }
+function monthStats(y, m){         // สรุปเดือน: นับจากตารางเดือนนั้น + ติดกันยาวสุด / ควบ 16 ชม. / เพื่อนร่วมเวร
+  const md = DATA.months[key(y,m)], me = md ? (md.people[DATA.me]||{}) : null; if (!me) return null;
+  const days = new Date(y, m+1, 0).getDate(), k = countMonth(me, days); let streak = 0, run = 0, hs = 0; const mates = {};
+  for (let d=1; d<=days; d++){ const s = sortS(me[d]); if (s.length){ run++; streak = Math.max(streak, run); } else run = 0;
+    if (holOf(y, m, d)) hs += s.length;
+    for (const [nm, v] of Object.entries(md.people)) if (nm !== DATA.me && s.some(c => (v[d]||"").includes(c))) mates[nm] = (mates[nm]||0) + 1; }
+  const blocks = []; for (const x of allMyShifts()){ if (x.st.getFullYear() !== y || x.st.getMonth() !== m) continue; const b = blocks[blocks.length-1]; if (b && x.st.getTime() === b.en.getTime()) b.en = x.en; else blocks.push({st:x.st, en:x.en}); }
+  return Object.assign(k, {streak, hs, long: blocks.filter(b => b.en - b.st >= 16*36e5).length, top: Object.entries(mates).sort((a,b)=>b[1]-a[1])[0]});
+}
+function openMonthStory(y, m){
+  const S = monthStats(y, m); if (!S || !S.total) { toast(`ยังไม่มีเวรเดือน${MONTHS[m]}`); return; }
+  const fmt = n => Number(n).toLocaleString("th-TH"), MN = MONTHS[m], BG = ["#FF8A65,#F06292","#F06292,#9C6ADE","#5B8DEF,#9C6ADE","#7E57C2,#311B92","#26A69A,#5B8DEF","#66BB6A,#26A69A","#F48FB1,#9C6ADE"];
+  const sl = [
+    `<div class="k">สรุปเดือน${MN} ${y+543}</div><div class="n" style="font-size:64px">📖</div><div class="u">เดือนนี้หนูเก่งแค่ไหน มาดูกัน</div><div class="sm">แตะขวา = ต่อไป · แตะซ้าย = ย้อน</div>`,
+    `<div class="k">เดือน${MN}หนูขึ้นเวร</div><div class="n">${S.total}</div><div class="u">เวร = ${fmt(S.total*8)} ชั่วโมง</div>`,
+    `<div class="k">แบ่งเป็น</div><div class="ic3"><div>${cute("sun",44)}<b>${S.c["ช"]}</b>เช้า</div><div>${cute("sunset",44)}<b>${S.c["บ"]}</b>บ่าย</div><div>${cute("moon",44)}<b>${S.c["ด"]}</b>ดึก</div></div><div class="u">${S.c["ด"] ? `${S.c["ด"]} คืนที่อดนอนเพื่อคนอื่น 🌙` : "เดือนนี้ไม่มีเวรดึกเลย 🎉"}</div>`,
+    `<div class="k">ทำติดกันยาวสุด</div><div class="n">${S.streak}</div><div class="u">วันรวด</div><div class="sm">${S.long ? `ควบ 16 ชั่วโมงขึ้นไป ${S.long} ครั้ง 💪` : ""}${S.hs ? `<br>ทำเวรวันหยุดราชการ ${S.hs} เวร 🎉` : ""}</div>`,
+    S.top ? `<div class="k">เพื่อนที่อยู่เวรด้วยบ่อยสุด</div><div class="n" style="font-size:56px">${esc(first(S.top[0]))}</div><div class="u">${S.top[1]} วัน</div>` : "",
+    `<div class="k">ได้พัก</div><div class="n">${S.off}</div><div class="u">วัน</div><div class="sm">${S.off >= 8 ? "พักพอดีเลย ดีมาก 🛌" : "พักน้อยไปหน่อย เดือนหน้าขอให้ได้พักเยอะๆ นะ"}</div>`,
+    `<div class="n" style="font-size:56px">🩷</div><div class="love">เดือน${MN}ผ่านไปแล้ว เก่งมากนะหนู<br>เดือนหน้าพี่ก็เป็นกำลังใจให้เหมือนเดิม</div><div class="u" style="margin-top:12px">— P'Black</div><button class="wbtn" onclick="event.stopPropagation();shareMonthOf(${y},${m})">แชร์รูปตารางเดือนนี้</button>`
+  ].map((h, i) => [h, BG[i]]).filter(x => x[0]);
+  storyShow(sl);
+}
+function shareMonthOf(y, m){ const vy = viewY, vm = viewM; viewY = y; viewM = m; shareMonth().finally(() => { viewY = vy; viewM = vm; }); }
 function shareWrapped(y){ const v = viewY; viewY = y; shareYear().finally(() => { viewY = v; }); }
 function openHealthHelp(){
   const st = (t, d) => `<li><b>${t}</b>${d ? `<br><span>${d}</span>` : ""}</li>`;
@@ -1452,7 +1480,10 @@ if (DATA.restored) setTimeout(()=>toast("กู้ข้อมูลจาก iC
 const WR_NOW = new Date(), WR_Y = WR_NOW.getFullYear();
 const WR_AUTO = WR_NOW.getMonth() === 11 && WR_NOW.getDate() === 31 && DATA.settings.wrapSeen !== WR_Y;   // 31 ธ.ค. เด้งสรุปปีครั้งเดียว
 if (WR_AUTO) setTimeout(()=>{ DATA.settings.wrapSeen = WR_Y; send("saveSettings", DATA.settings); openWrapped(WR_Y); }, 700);
-if (DATA.love && !WR_AUTO) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
+const MS_PREV = new Date(WR_NOW.getFullYear(), WR_NOW.getMonth() - 1, 1), MS_KEY = `${MS_PREV.getFullYear()}-${MS_PREV.getMonth()}`;
+const MS_AUTO = !WR_AUTO && WR_NOW.getDate() <= 3 && DATA.settings.monthSeen !== MS_KEY && !!monthStats(MS_PREV.getFullYear(), MS_PREV.getMonth())?.total;   // ต้นเดือน: สรุปเดือนที่แล้ว ครั้งเดียว
+if (MS_AUTO) setTimeout(()=>{ DATA.settings.monthSeen = MS_KEY; send("saveSettings", DATA.settings); openMonthStory(MS_PREV.getFullYear(), MS_PREV.getMonth()); }, 700);
+if (DATA.love && !WR_AUTO && !MS_AUTO) setTimeout(()=>{ const el = document.createElement("div"); el.className = "lovebox"; el.onclick = () => { el.classList.remove("on"); setTimeout(()=>el.remove(), 400); };
   el.innerHTML = `<div class="lovecard"><div class="lovee">💌</div><p class="lovet">ข้อความ จาก P'Black 🩷</p><p class="lovem">${esc(DATA.love)}</p><p class="loves">แตะเพื่อปิด</p></div>`;
   document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("on")); }, 900);
 </script>
