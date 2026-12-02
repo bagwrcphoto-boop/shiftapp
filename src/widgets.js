@@ -6,7 +6,7 @@ const SH_LABEL = { "ช": "เช้า", "บ": "บ่าย", "ด": "ดึ�
 const SH_END = { "ช": "16:00", "บ": "24:00", "ด": "08:00" };
 
 async function loadIcons() {
-  const dir = fm.joinPath(fm.documentsDirectory(), "shiftapp-icons-a");   // -a = ชุดแคนดี้ป๊อป (เปลี่ยนชื่อ = โหลดรูปใหม่)
+  const dir = fm.joinPath(fm.documentsDirectory(), "shiftapp-icons-a2");   // -a2 = ชุดแคนดี้ป๊อป + วันหยุดหัวใจ (เปลี่ยนชื่อ = โหลดรูปใหม่)
   if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
   const out = {};
   for (const n of ICON_NAMES) {
