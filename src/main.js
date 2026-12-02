@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 97";
+const APP_VERSION = "2 ธ.ค. 69 · 98";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -51,7 +51,7 @@ function loadData() {
   }
   if (!d.me && DEFAULT_NAME) d.me = DEFAULT_NAME;
   d.notes = d.notes || {};
-  d.settings = Object.assign({ notify: 60, calendar: true, ai: "gemini", theme: { style: "glass", palette: "sakura" } }, d.settings || {});
+  d.settings = Object.assign({ notify: 60, ai: "gemini", theme: { style: "glass", palette: "sakura" } }, d.settings || {});
   return d;
 }
 function saveData(d) { fm.writeString(FILE, JSON.stringify(d)); backupData(d); }
@@ -433,31 +433,16 @@ async function readRoster(b64, d, grid, page) {
 }
 
 // ---------------- ปฏิทิน iPhone + แจ้งเตือน ----------------
-async function syncCalendar(d) {
-  let cal = null;
-  try { cal = await Calendar.forEventsByTitle(CAL_NAME); } catch (e) {}
-  if (!d.settings.calendar && !cal) return;
-  if (!cal) cal = await Calendar.createForEvents(CAL_NAME);
-  const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
-  const end = new Date(start); end.setFullYear(end.getFullYear() + 2);
-  for (const e of await CalendarEvent.between(start, end, [cal])) e.remove();
-  if (!d.settings.calendar) return;
-  let n = 0;
-  for (const x of shiftBlocks(allMyShifts(d)).filter(x => x.st >= start)) {     // เวรต่อกัน (เช่น บ่าย → ดึก) เป็นนัดเดียว
-    const e = new CalendarEvent();
-    e.calendar = cal; e.title = x.cs.length > 1 ? "เวร" + x.cs.map(c => SH[c].n.replace("เวร", "")).join("→") : SH[x.c].n; e.startDate = x.st; e.endDate = x.en; e.notes = "จากแอปเวรของฉัน";
-    e.save(); n++;
-  }
-  return n;
-}
-// เปิดแอปแล้วซิงก์ปฏิทินเอง เมื่อเวรเปลี่ยน หรือครบ 1 วัน (เดิมซิงก์เฉพาะตอนบันทึก → เวรเก่าที่ลงไว้ก่อนเปิดฟีเจอร์ไม่เคยขึ้น)
-const CAL_SIG = fm.joinPath(fm.documentsDirectory(), "shiftapp-calsig.txt");
-async function calSyncIfNeeded(d, force) {
-  if (!d.settings.calendar) return null;
-  const sig = JSON.stringify(allMyShifts(d).map(x => [+x.st, x.c])), old = fm.fileExists(CAL_SIG) ? fm.readString(CAL_SIG) : "";
-  if (!force && old.slice(14) === sig && Date.now() - +old.slice(0, 13) < 864e5) return null;
-  try { const n = await syncCalendar(d); fm.writeString(CAL_SIG, String(Date.now()).padStart(13, "0") + "|" + sig); return { n }; }
-  catch (e) { return { err: String(e.message || e) }; }
+// เลิกใส่เวรในปฏิทิน iPhone แล้ว: ลบนัดที่แอปเคยใส่ไว้ในปฏิทิน "เวรของฉัน" ครั้งเดียว (ไม่แตะปฏิทินอื่น)
+const CAL_GONE = fm.joinPath(fm.documentsDirectory(), "shiftapp-calremoved.txt");
+async function removeCalendarEvents() {
+  if (fm.fileExists(CAL_GONE)) return;
+  try {
+    const cal = await Calendar.forEventsByTitle(CAL_NAME), now = new Date();
+    const evs = await CalendarEvent.between(new Date(now.getFullYear() - 2, 0, 1), new Date(now.getFullYear() + 3, 0, 1), [cal]);
+    for (const e of evs) if (String(e.notes || "").includes("จากแอปเวรของฉัน")) e.remove();
+  } catch (e) { console.log("calendar cleanup: " + e); }   // ไม่มีปฏิทิน / ไม่มีสิทธิ์ = ไม่มีอะไรให้ลบ
+  fm.writeString(CAL_GONE, String(Date.now()));
 }
 function shiftBlocks(list) {
   const out = [];
@@ -615,7 +600,6 @@ async function scheduleCare(d, all, now) {
   }
 }
 async function syncAll(d) {
-  try { await syncCalendar(d); } catch (e) { console.log("calendar: " + e); }
   try { await syncNotifications(d); } catch (e) { console.log("notify: " + e); }
 }
 
@@ -803,12 +787,6 @@ async function runApp() {
       const n = new Notification(); n.identifier = "shiftapp-test"; n.threadIdentifier = "shiftapp-test";
       n.title = "🔔 แจ้งเตือนใช้ได้แล้ว"; n.body = "ถ้าเห็นข้อความนี้ แปลว่าแอปเวรเตือนได้ปกติ"; n.setTriggerDate(new Date(Date.now() + 5000));
       await n.schedule(); await call(`toast(${js("อีก 5 วินาทีจะมีแจ้งเตือนเด้ง")})`); return;
-    } else if (m.type === "calSyncNow") {         // ปุ่ม "ใส่เวรลงปฏิทินตอนนี้"
-      if (!d.settings.calendar) { d.settings.calendar = true; saveData(d); }
-      const r = await calSyncIfNeeded(d, true);
-      await call(r && r.err ? `toastErr(${js("ใส่ไม่ได้ — อนุญาตปฏิทินให้ Scriptable ก่อน (ตั้งค่า › Scriptable › ปฏิทิน)")})` : `toast(${js(`ใส่ ${r ? r.n : 0} เวรลงปฏิทิน "${CAL_NAME}" แล้ว`)})`);
-      if (r && r.err) Safari.open("app-settings:");
-      return;
     } else if (m.type === "openNotiSettings") {
       Safari.open("app-settings:"); return;
     } else if (m.type === "backupNow") {
@@ -887,7 +865,7 @@ async function runApp() {
   let open = true;
   const shown = wv.present(true).then(() => { open = false; });
   syncNotifications(d).catch(e => console.log("notify: " + e));
-  calSyncIfNeeded(d).then(r => { if (r && r.err) call(`toastErr(${js("ใส่เวรในปฏิทินไม่ได้ — อนุญาตปฏิทินให้ Scriptable ก่อน (ตั้งค่า › Scriptable › ปฏิทิน)")})`).catch(() => {}); });   // เปิดแอปทุกครั้ง อัปเดตแจ้งเตือน (เช่น เตือนอัปโหลดเดือนหน้า)
+  removeCalendarEvents();
   if (!local) cacheAssets(style0);     // ครั้งแรก: โหลดเก็บไว้เบื้องหลัง ครั้งหน้าเปิดได้แม้ไม่มีเน็ต
   const sleep = ms => new Promise(r => Timer.schedule(ms, false, r));
   while (open) {                                   // เช็กคำสั่งจากหน้าแอปทุก 0.4 วินาที (กันกรณีสัญญาณไม่ถึง)

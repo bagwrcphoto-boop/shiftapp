@@ -289,9 +289,6 @@ button,.d,.tab,.pchip,.fchip,.qchip,.sd{transition:transform .12s ease}button:ac
     <div class="set"><span class="l"><i data-i="bell"></i>เตือนก่อนขึ้นเวร</span>
       <select id="setNotify" onchange="saveSettings()"><option value="0">ปิด</option><option value="30">30 นาที</option><option value="60">1 ชั่วโมง</option><option value="120">2 ชั่วโมง</option><option value="720">12 ชั่วโมง</option></select></div>
     <div class="set"><span class="l"><i data-i="bell"></i>เตือนเวรพรุ่งนี้ (2 ทุ่ม)</span><div class="sw" id="setEve" onclick="this.classList.toggle('on');saveSettings()"></div></div>
-    <div class="set"><span class="l"><i data-i="calsync"></i>ใส่เวรในปฏิทิน iPhone</span><div class="sw" id="setCal" onclick="this.classList.toggle('on');saveSettings()"></div></div>
-    <button class="btn" style="width:100%;margin:6px 0 4px" onclick="send('calSyncNow')"><i data-i="calsync"></i>ใส่เวรลงปฏิทินตอนนี้</button>
-    <p class="note" style="margin:0 0 6px">ดูในแอปปฏิทิน › ปฏิทิน › ติ๊ก "เวรของฉัน"</p>
     <div class="set"><span class="l"><i data-i="ai"></i>AI อ่านรูป</span>
       <select id="setAI" onchange="saveSettings()"><option value="claude">Claude</option><option value="gemini" disabled>Gemini (ปิดชั่วคราว)</option></select></div>
   </div>
@@ -994,7 +991,6 @@ function renderSet(){
   $("setKeyC").textContent = DATA.hasKey.claude ? "ตั้งแล้ว" : "ยังไม่ได้ตั้ง";
   $("setBk").textContent = DATA.icloud === false ? "ปิดอยู่" : "เปิดอยู่";
   $("setNotify").value = String(DATA.settings.notify);
-  $("setCal").classList.toggle("on", !!DATA.settings.calendar);
   $("setEve").classList.toggle("on", DATA.settings.eve !== false);
   $("setAI").value = "claude";
   document.querySelectorAll(".ci[data-c]").forEach(el => { if (!el.innerHTML) el.innerHTML = cute(el.dataset.c, 26); });
@@ -1011,7 +1007,6 @@ const careS = () => Object.assign({water:true, waterH:2, meal:true, night:true, 
 function saveSettings(){
   DATA.settings.notify = +$("setNotify").value;
   DATA.settings.autoDark = $("setAutoDark").classList.contains("on");
-  DATA.settings.calendar = $("setCal").classList.contains("on");
   DATA.settings.eve = $("setEve").classList.contains("on");
   DATA.settings.ai = $("setAI").value;
   DATA.settings.care = {water:$("cWater").classList.contains("on"), waterH:+$("cWaterH").value, meal:$("cMeal").classList.contains("on"),
