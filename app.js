@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 86";
+const APP_VERSION = "2 ธ.ค. 69 · 87";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -542,6 +542,12 @@ async function scheduleAll(d) {
       n.title = "ยังไม่มีตารางเวรเดือนหน้า"; n.body = `ได้ตารางเดือน${MONTHS[nx.getMonth()]}แล้ว ถ่ายรูปส่งเข้าแอปได้เลย`;
       n.setTriggerDate(at); await sched(n);
     }
+  }
+  {                                            // 💌 ครั้งแรกหลังอัปเดต: เด้ง 1 นาทีหลังซิงก์ครั้งแรก (ครั้งเดียว)
+    const f = fm.joinPath(fm.documentsDirectory(), "shiftapp-love-hello.txt");
+    let at = fm.fileExists(f) ? +fm.readString(f) : 0; if (!at) { at = now.getTime() + 6e4; fm.writeString(f, String(at)); }
+    if (at > now.getTime()) { const n = new Notification(); n.identifier = "shiftapp-love-hello"; n.threadIdentifier = "shiftapp";
+      n.title = "💌 ข้อความ จาก P'Black 🩷"; n.body = "พี่ใส่ข้อความให้กำลังใจไว้ในแอปให้หนูแล้วนะ เปิดแอปดูได้เลย 🩷"; n.setTriggerDate(new Date(at)); await sched(n); }
   }
   for (const b of all) {                       // 💌 เลิกเวรดึก (เวรที่ลงท้ายด้วยดึก) 2 นาทีหลังเลิก
     const E = b.en.getTime(); if (b.cs[b.cs.length - 1] !== "ด" || E <= now.getTime() || E - now.getTime() > 4 * 864e5) continue;
