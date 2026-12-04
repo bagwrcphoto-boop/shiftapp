@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "4 ธ.ค. 69 · 99";
+const APP_VERSION = "4 ธ.ค. 69 · 100";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -62,7 +62,7 @@ function loadData() {
   d.settings = Object.assign({ notify: 60, ai: "gemini", theme: { style: "glass", palette: "sakura" } }, d.settings || {});
   return d;
 }
-function saveData(d) { fm.writeString(FILE, JSON.stringify(d)); backupData(d); }
+function saveData(d) { d.savedAt = Date.now(); fm.writeString(FILE, JSON.stringify(d)); backupData(d); }
 // ---- สำรองข้อมูลไป iCloud Drive (โฟลเดอร์ Scriptable/shiftapp-backup) ไม่มี API key ในไฟล์ ----
 function icloudFm() { try { const ic = FileManager.iCloud(); ic.documentsDirectory(); return ic; } catch (e) { return null; } }
 function backupDir(ic) { const dir = ic.joinPath(ic.documentsDirectory(), "shiftapp-backup"); if (!ic.fileExists(dir)) ic.createDirectory(dir, true); return dir; }
@@ -71,7 +71,11 @@ function backupData(d) {
   try {
     let game = null; try { if (fm.fileExists(GAME_FILE)) game = JSON.parse(fm.readString(GAME_FILE)); } catch (e) {}   // ข้อมูลเกมนกไปด้วย
     const dir = backupDir(ic), txt = JSON.stringify(Object.assign({}, d, { game, backupAt: new Date().toISOString() }));
-    ic.writeString(ic.joinPath(dir, "latest.json"), txt);
+    const lf = ic.joinPath(dir, "latest.json");
+    if (!Object.keys(d.months || {}).length && ic.fileExists(lf)) {   // กันเครื่องใหม่ที่ยังว่างเขียนทับตารางใน iCloud (อีกเครื่องจะดึงไปแล้วหาย)
+      try { if (Object.keys(JSON.parse(ic.readString(lf)).months || {}).length) return; } catch (e) {}
+    }
+    ic.writeString(lf, txt);
     ic.writeString(ic.joinPath(dir, `backup-${new Date().toISOString().slice(0, 10)}.json`), txt);   // วันละไฟล์ เก็บ 14 วันล่าสุด
     const old = ic.listContents(dir).filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
     for (const f of old.slice(0, Math.max(0, old.length - 14))) ic.remove(ic.joinPath(dir, f));
@@ -84,6 +88,18 @@ async function readBackup() {
     const d = JSON.parse(ic.readString(f)); return d && d.months ? d : null; } catch (e) { return null; }
 }
 function restoreGame(b) { if (b.game) try { fm.writeString(GAME_FILE, JSON.stringify(b.game)); } catch (e) {} delete b.game; }
+// ซิงก์หลายเครื่อง (iPhone/iPad Apple ID เดียวกัน): ข้อมูลใน iCloud ใหม่กว่าในเครื่อง → ใช้ของ iCloud (อัปตารางเครื่องเดียว อีกเครื่องได้ด้วย)
+// shortcut: ใครบันทึกทีหลังชนะ (ทั้งก้อน) ถ้าแก้สองเครื่องพร้อมกันตอนออฟไลน์ อันที่บันทึกก่อนจะหาย; เกมนกไม่ซิงก์ (แยกต่อเครื่อง)
+async function syncFromCloud() {
+  if (!fm.fileExists(FILE)) return false;
+  let b = null; try { b = await withTimeout(readBackup(), 6000); } catch (e) { return false; }
+  if (!b) return false;
+  const cloudT = b.savedAt || Date.parse(b.backupAt || "") || 0, localT = fm.modificationDate(FILE).getTime();
+  const has = x => Object.keys((x && x.months) || {}).length > 0;
+  let local = null; try { local = JSON.parse(fm.readString(FILE)); } catch (e) {}
+  if (cloudT <= localT + 2000 && !(has(b) && !has(local))) return false;   // เครื่องนี้ยังว่าง แต่ iCloud มีตาราง → เอาของ iCloud เสมอ
+  delete b.game; delete b.backupAt; fm.writeString(FILE, JSON.stringify(b)); return true;
+}
 // เปิดแอปครั้งแรกบนเครื่องใหม่/ลงใหม่ → กู้จาก iCloud อัตโนมัติ
 async function restoreIfEmpty() {
   if (fm.fileExists(FILE)) return false;
@@ -2534,6 +2550,7 @@ function wakeAt(d, b) {            // เวลาปลุกของเวร
 }
 async function runApp() {
   const fromBackup = await restoreIfEmpty();
+  if (!fromBackup) await syncFromCloud();
   let d = loadData();
   const wv = new WebView();
   const love = loveToday();
@@ -3025,6 +3042,7 @@ async function buildWidget(d, now, family) {
 
 // ---------------- เริ่มทำงาน ----------------
 if (config.runsInWidget || config.runsInAccessoryWidget) {
+  await syncFromCloud();   // อีกเครื่องแก้ตาราง → วิดเจ็ตเครื่องนี้เห็นด้วย
   const wd = loadData();
   Script.setWidget(await buildWidget(wd, new Date(), config.widgetFamily));
   const stamp = fm.joinPath(fm.documentsDirectory(), "shiftapp-notisync.txt");   // วิดเจ็ตรีเฟรช → ตั้งแจ้งเตือนวันข้างหน้าใหม่เอง (ไม่เกินทุก 30 นาที)
