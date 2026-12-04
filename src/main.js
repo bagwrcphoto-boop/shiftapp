@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 98";
+const APP_VERSION = "4 ธ.ค. 69 · 99";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -730,10 +730,10 @@ async function runApp() {
   const js = v => JSON.stringify(v).replace(/</g, "\\u003c").split(String.fromCharCode(0x2028)).join("\\u2028").split(String.fromCharCode(0x2029)).join("\\u2029");
   let html = APP_HTML.replace("/*__DATA__*/null", js(payload()));
   const style0 = ((d.settings || {}).theme || {}).style || "glass", local = readAssets(style0);
-  if (local) {   // ใช้ฟอนต์/ไอคอนในเครื่อง ไม่ต้องรอเน็ต; ลิงก์เดิมย้ายไปโหลดทีหลังแบบไม่บล็อก (เผื่อสลับธีม)
+  {   // ลิงก์ฟอนต์/ไอคอนจากเน็ตโหลดทีหลังแบบไม่บล็อกเสมอ (เครื่องใหม่ยังไม่มีไฟล์ในเครื่อง + เน็ตช้า = จอขาวรอ CSS); มีไฟล์ในเครื่องก็ใส่ไว้ก่อน
     const late = [];
     html = html.replace(/<link[^>]+(fonts\.googleapis|cdn\.jsdelivr)[^>]*>\s*/g, t => { if (/stylesheet/.test(t)) late.push(t.trim().replace(/\/?>$/, ` media="print" onload="this.media='all'">`)); return ""; })
-      .replace("</head>", `<style>${local}</style></head>`).replace("</body>", late.join("") + "</body>");
+      .replace("</head>", `${local ? `<style>${local}</style>` : ""}</head>`).replace("</body>", late.join("") + "</body>");
   }
   const call = s => wv.evaluateJavaScript(s, false);
   let busy = false;

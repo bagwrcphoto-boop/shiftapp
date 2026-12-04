@@ -507,7 +507,7 @@ function seqInfo(y, m, d, s){ const L = shiftStarts(y, m, d, s); if (!L.length) 
   const e24 = (st, e) => hm(e) === "00:00" && e.getDate() !== st.getDate() ? "24:00" : hm(e) + (e.getDate() !== L[0].st.getDate() ? " (เช้าวันถัดไป)" : "");
   const time = cont ? `${hm(L[0].st)} – ${e24(L[0].st, en)}` : L.map(x => `${x.st.getDate() !== L[0].st.getDate() ? "24:00" : hm(x.st)} – ${e24(x.st, new Date(x.st.getTime() + 8*3600e3))}`).join(" และ ");
   return {L, cont, name: L.map(x=>SH[x.c].n.replace("เวร","")).join(cont ? " → " : " + "), time}; }
-const first = n => { const w = n.replace(/^(นางสาว|นาง|นาย|น\.ส\.)\s*/,"").split(/\s+/).filter(Boolean); return /^part/i.test(w[0]||"") && w.length > 1 ? w.slice(0, 2).join(" ") : w[0]; };
+const first = n => { const w = String(n || "").replace(/^(นางสาว|นาง|นาย|น\.ส\.)\s*/,"").split(/\s+/).filter(Boolean); return /^part/i.test(w[0]||"") && w.length > 1 ? w.slice(0, 2).join(" ") : w[0]; };
 const pill = c => `<span class="p ${SH[c].c}">${c}</span>`;
 
 /* ===== ตัวเชื่อม Scriptable ===== */

@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "2 ธ.ค. 69 · 98";
+const APP_VERSION = "4 ธ.ค. 69 · 99";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -1436,7 +1436,7 @@ const APP_HTML = [
 "  const e24 = (st, e) => hm(e) === \"00:00\" && e.getDate() !== st.getDate() ? \"24:00\" : hm(e) + (e.getDate() !== L[0].st.getDate() ? \" (\u0e40\u0e0a\u0e49\u0e32\u0e27\u0e31\u0e19\u0e16\u0e31\u0e14\u0e44\u0e1b)\" : \"\");",
 "  const time = cont ? `${hm(L[0].st)} \u2013 ${e24(L[0].st, en)}` : L.map(x => `${x.st.getDate() !== L[0].st.getDate() ? \"24:00\" : hm(x.st)} \u2013 ${e24(x.st, new Date(x.st.getTime() + 8*3600e3))}`).join(\" \u0e41\u0e25\u0e30 \");",
 "  return {L, cont, name: L.map(x=>SH[x.c].n.replace(\"\u0e40\u0e27\u0e23\",\"\")).join(cont ? \" \u2192 \" : \" + \"), time}; }",
-"const first = n => { const w = n.replace(/^(\u0e19\u0e32\u0e07\u0e2a\u0e32\u0e27|\u0e19\u0e32\u0e07|\u0e19\u0e32\u0e22|\u0e19\\.\u0e2a\\.)\\s*/,\"\").split(/\\s+/).filter(Boolean); return /^part/i.test(w[0]||\"\") && w.length > 1 ? w.slice(0, 2).join(\" \") : w[0]; };",
+"const first = n => { const w = String(n || \"\").replace(/^(\u0e19\u0e32\u0e07\u0e2a\u0e32\u0e27|\u0e19\u0e32\u0e07|\u0e19\u0e32\u0e22|\u0e19\\.\u0e2a\\.)\\s*/,\"\").split(/\\s+/).filter(Boolean); return /^part/i.test(w[0]||\"\") && w.length > 1 ? w.slice(0, 2).join(\" \") : w[0]; };",
 "const pill = c => `<span class=\"p ${SH[c].c}\">${c}</span>`;",
 "",
 "/* ===== \u0e15\u0e31\u0e27\u0e40\u0e0a\u0e37\u0e48\u0e2d\u0e21 Scriptable ===== */",
@@ -2541,10 +2541,10 @@ async function runApp() {
   const js = v => JSON.stringify(v).replace(/</g, "\\u003c").split(String.fromCharCode(0x2028)).join("\\u2028").split(String.fromCharCode(0x2029)).join("\\u2029");
   let html = APP_HTML.replace("/*__DATA__*/null", js(payload()));
   const style0 = ((d.settings || {}).theme || {}).style || "glass", local = readAssets(style0);
-  if (local) {   // ใช้ฟอนต์/ไอคอนในเครื่อง ไม่ต้องรอเน็ต; ลิงก์เดิมย้ายไปโหลดทีหลังแบบไม่บล็อก (เผื่อสลับธีม)
+  {   // ลิงก์ฟอนต์/ไอคอนจากเน็ตโหลดทีหลังแบบไม่บล็อกเสมอ (เครื่องใหม่ยังไม่มีไฟล์ในเครื่อง + เน็ตช้า = จอขาวรอ CSS); มีไฟล์ในเครื่องก็ใส่ไว้ก่อน
     const late = [];
     html = html.replace(/<link[^>]+(fonts\.googleapis|cdn\.jsdelivr)[^>]*>\s*/g, t => { if (/stylesheet/.test(t)) late.push(t.trim().replace(/\/?>$/, ` media="print" onload="this.media='all'">`)); return ""; })
-      .replace("</head>", `<style>${local}</style></head>`).replace("</body>", late.join("") + "</body>");
+      .replace("</head>", `${local ? `<style>${local}</style>` : ""}</head>`).replace("</body>", late.join("") + "</body>");
   }
   const call = s => wv.evaluateJavaScript(s, false);
   let busy = false;
