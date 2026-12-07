@@ -247,16 +247,23 @@ function drawSmall(d, now, I, T, sz) {
   const W = sz.width, H = sz.height, P = 12;
   const { cur, nxt } = nextShift(d, now), it = cur || nxt;
   if (!it) { img(c, I, "off", W / 2 - 26, P + 10, 52); tx(c, "ยังไม่มีเวร", P, P + 68, W - 2 * P, 20, F("Bold", 15), CA(T.title), "center"); tx(c, "แตะเพื่ออัปรูปตาราง", P, P + 90, W - 2 * P, 16, F("Medium", 10.5), CA(T.sub), "center"); return c.getImage(); }
-  const dd = dayDiffW(now, it.st);
+  const dd = dayDiffW(now, it.st), isz = Math.round(W * 0.31);
+  const t0 = shiftsOn(d, now), dayOff = !cur && Array.isArray(t0) && !t0.length;   // วันนี้ไม่มีเวร (มีตารางแล้ว) → ขึ้นวันหยุด
+  if (dayOff) {
+    tx(c, "วันนี้", P, P - 2, W - 2 * P, 14, F("SemiBold", 10.5), CA(T.sub));
+    img(c, I, "off", P - 2, P + 16, isz);
+    tx(c, "หยุด", P + isz + 2, P + 16, W - isz - P - 6, 24, F("Bold", 20), CA(T.accent));
+    tx(c, "Day off", P + isz + 2, P + 41, W - isz - P - 6, 16, F("Bold", 12), CA(T.text));
+  } else {
   tx(c, cur ? "ตอนนี้กำลังอยู่เวร" : `เวรถัดไป · ${dayLabel(dd, it.st)}`, P, P - 2, W - 2 * P, 14, F("SemiBold", 10.5), CA(T.sub));
-  const isz = Math.round(W * 0.31);
   const multi = it.cs.length > 1;
   if (multi) shiftIcons(c, I, it.cs, P - 2 + isz / 2, P + 16 + isz / 2, isz * 0.68); else img(c, I, SH_ICON[it.c], P - 2, P + 16, isz);
   if ((it.rs || []).some(Boolean) && multi) txSlots(c, it.cs.map((z, j) => [SH_LABEL[z], roleCol(it.rs[j], CA(T.title))]), "→", CA(T.title), P + isz + 2, P + 18, W - isz - P - 6, 24, 14);
   else tx(c, multi ? bLabel(it) : `เวร${SH_LABEL[it.c]}`, P + isz + 2, P + 18, W - isz - P - 6, 24, F("Bold", multi ? 14 : 18), multi ? CA(T.title) : roleCol((it.rs || [])[0], CA(T.title)));
   tx(c, `${hhmm(it.st)}–${bEnd(it)}`, P + isz + 2, P + 42, W - isz - P - 6, 16, F("Bold", 11.5), CA(T.text));
+  }
   const note = nextNote(d, now, 2), nh = note ? 20 : 0;
-  const py = H - P - 22 - (note ? nh + 5 : 0), label = cur ? `เลิกเวร${untilText(it.en - now).replace("อีก", " อีก")}` : untilText(it.st - now);
+  const py = H - P - 22 - (note ? nh + 5 : 0), label = cur ? `เลิกเวร${untilText(it.en - now).replace("อีก", " อีก")}` : dayOff ? `เวร${it.cs.length > 1 ? bLabel(it).replace("เวร", "") : SH_LABEL[it.c]} ${dayLabel(dd, it.st)} ${hhmm(it.st)}` : untilText(it.st - now);
   // แถบ 4 วันถัดไป เติมที่ว่างตรงกลาง
   const gy = P + 16 + isz, sh = 18, sy = gy + Math.max(0, (py - gy - sh) / 2), cw4 = (W - 2 * P) / 4;
   for (let i = 1; i <= 4; i++) {
