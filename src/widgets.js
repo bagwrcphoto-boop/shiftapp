@@ -252,7 +252,7 @@ function drawSmall(d, now, I, T, sz) {
   if (dayOff) {
     tx(c, "วันนี้", P, P - 2, W - 2 * P, 14, F("SemiBold", 10.5), CA(T.sub));
     img(c, I, "off", P - 2, P + 16, isz);
-    tx(c, "หยุด", P + isz + 2, P + 16, W - isz - P - 6, 24, F("Bold", 20), CA(T.accent));
+    tx(c, "หยุด", P + isz + 2, P + 16, W - isz - P - 6, 34, F("Bold", 20), CA(T.accent));
     tx(c, "Day off", P + isz + 2, P + 41, W - isz - P - 6, 16, F("Bold", 12), CA(T.text));
   } else {
   tx(c, cur ? "ตอนนี้กำลังอยู่เวร" : `เวรถัดไป · ${dayLabel(dd, it.st)}`, P, P - 2, W - 2 * P, 14, F("SemiBold", 10.5), CA(T.sub));

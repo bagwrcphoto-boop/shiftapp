@@ -10,7 +10,7 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "7 ธ.ค. 69 · 101";
+const APP_VERSION = "7 ธ.ค. 69 · 102";
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -2962,7 +2962,7 @@ function drawSmall(d, now, I, T, sz) {
   if (dayOff) {
     tx(c, "วันนี้", P, P - 2, W - 2 * P, 14, F("SemiBold", 10.5), CA(T.sub));
     img(c, I, "off", P - 2, P + 16, isz);
-    tx(c, "หยุด", P + isz + 2, P + 16, W - isz - P - 6, 24, F("Bold", 20), CA(T.accent));
+    tx(c, "หยุด", P + isz + 2, P + 16, W - isz - P - 6, 34, F("Bold", 20), CA(T.accent));
     tx(c, "Day off", P + isz + 2, P + 41, W - isz - P - 6, 16, F("Bold", 12), CA(T.text));
   } else {
   tx(c, cur ? "ตอนนี้กำลังอยู่เวร" : `เวรถัดไป · ${dayLabel(dd, it.st)}`, P, P - 2, W - 2 * P, 14, F("SemiBold", 10.5), CA(T.sub));
