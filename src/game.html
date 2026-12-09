@@ -211,7 +211,7 @@ canvas{display:block;width:100%;touch-action:none}
 <div class="page on" id="start">
  <button class="back exitb" id="sExit">✕ กลับแอปเวร</button>
  <h1 style="margin-top:8px">เลือกเกม</h1><p class="sub">เล่นแก้เบื่อระหว่างพัก</p>
- <button class="gcard gbird" id="sBird"><div class="gpic" id="sPic"></div><div class="gtx"><b>🐦 เกมเลี้ยงนก</b><span>ดูแลฮารุกับฮาคุ ให้อาหาร เกาหัว ฝึกท่า พาเดินเล่น</span><em id="sBirdSt"></em></div></button>
+ <button class="gcard gbird" id="sBird"><div class="gpic" id="sPic"></div><div class="gtx"><b>🐦 เกมเลี้ยงนก</b><span id="sBirdTx">ดูแลฮารุกับฮาคุ ให้อาหาร เกาหัว ฝึกท่า พาเดินเล่น</span><em id="sBirdSt"></em></div></button>
  <button class="gcard gmini" id="sMini"><div class="gpic mini"><span class="ic" data-i="off"></span><span class="ic" data-i="rice"></span><span class="ic" data-i="sun"></span><span class="ic" data-i="moon"></span></div><div class="gtx"><b>🎮 มินิเกม</b><span>4 เกมสั้น ๆ เล่นได้เหรียญไปใช้ในเกมนก</span><em id="sMiniSt"></em></div></button>
  <p class="help" style="margin-top:16px">ข้อมูลจำไว้ในเครื่อง</p>
 </div>
@@ -267,14 +267,14 @@ canvas{display:block;width:100%;touch-action:none}
 <div class="page" id="catch">
  <div class="bar"><button class="back">‹ กลับ</button><h2>เก็บใส่ตะกร้า</h2></div>
  <div class="stat"><span>⏱ <b id="cT">30</b></span><span id="cL">💗💗💗</span><span>คะแนน <b id="cS">0</b></span></div>
- <div class="area"><canvas id="cC"></canvas><div class="ov" id="cO"><div class="big">เก็บใส่ตะกร้า</div><div>ลากฮารุซ้าย-ขวา</div><button class="btn" id="cGo">เริ่ม</button></div></div>
+ <div class="area"><canvas id="cC"></canvas><div class="ov" id="cO"><div class="big">เก็บใส่ตะกร้า</div><div id="cWho">ลากฮารุซ้าย-ขวา</div><button class="btn" id="cGo">เริ่ม</button></div></div>
  <p class="help">☀️⛅🌙🍚💧 = +10 · 💗 วันหยุด = +30 · ☕ กาแฟ = เสียหัวใจ · 🏆 <b id="cB">0</b></p>
 </div>
 
 <div class="page" id="run">
- <div class="bar"><button class="back">‹ กลับ</button><h2>ฮาคุวิ่ง</h2></div>
+ <div class="bar"><button class="back">‹ กลับ</button><h2 class="rWho">ฮาคุวิ่ง</h2></div>
  <div class="stat"><span>ระยะ <b id="rS">0</b></span><span>🏆 <b id="rB">0</b></span></div>
- <div class="area"><canvas id="rC"></canvas><div class="ov" id="rO"><div class="big">ฮาคุวิ่ง</div><div>แตะจอเพื่อกระโดด · แตะค้างกระโดดสูง</div><button class="btn" id="rGo">เริ่ม</button></div></div>
+ <div class="area"><canvas id="rC"></canvas><div class="ov" id="rO"><div class="big rWho">ฮาคุวิ่ง</div><div>แตะจอเพื่อกระโดด · แตะค้างกระโดดสูง</div><button class="btn" id="rGo">เริ่ม</button></div></div>
  <p class="help">หลบเข็มฉีดยากับรถเข็น · เก็บหัวใจได้ +50</p>
 </div>
 
@@ -327,7 +327,7 @@ INIT.mem=()=>{const ks=['sun','sunset','moon','off','water','rice','coffee','bed
 function alertish(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#4a2b4f;color:#fff;padding:14px 22px;border-radius:18px;font-size:17px;z-index:9;pointer-events:none;box-shadow:0 8px 30px #0003';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 
 /* ---------- 2 catch ---------- */
-INIT.catch=()=>{const cv=$('#cC'),{x,w,h}=fit(cv,460);let run=false,raf,px=w/2,items=[],score=0,lives=3,tEnd=0,last=0,spawn=0,flash=0;
+INIT.catch=()=>{gameBirds();const cv=$('#cC'),{x,w,h}=fit(cv,460);let run=false,raf,px=w/2,items=[],score=0,lives=3,tEnd=0,last=0,spawn=0,flash=0;
  $('#cB').textContent=ST.get('catchB',0);$('#cO').classList.remove('hide');$('#cS').textContent=0;$('#cT').textContent=30;$('#cL').textContent='💗💗💗';
  const mv=e=>{const r=cv.getBoundingClientRect();px=Math.max(32,Math.min(w-32,e.clientX-r.left))};cv.onpointerdown=mv;cv.onpointermove=mv;
  const good=['sun','sunset','moon','rice','water'];
@@ -344,7 +344,7 @@ INIT.catch=()=>{const cv=$('#cC'),{x,w,h}=fit(cv,460);let run=false,raf,px=w/2,i
  $('#cGo').onclick=start;IM.catH.complete?x.drawImage(IM.catH,px-28,h-104,56,73):IM.catH.onload=()=>x.drawImage(IM.catH,px-28,h-104,56,73);STOP=()=>cancelAnimationFrame(raf)};
 
 /* ---------- 3 runner ---------- */
-INIT.run=()=>{const cv=$('#rC'),{x,w,h}=fit(cv,300);let raf,last=0,y=0,vy=0,hold=false,obs=[],dist=0,sp=.28,next=900,over=false,bg=0;const G=h-46,CW=58;
+INIT.run=()=>{gameBirds();const cv=$('#rC'),{x,w,h}=fit(cv,300);let raf,last=0,y=0,vy=0,hold=false,obs=[],dist=0,sp=.28,next=900,over=false,bg=0;const G=h-46,CW=58;
  $('#rB').textContent=ST.get('runB',0);$('#rO').classList.remove('hide');
  const jump=()=>{if(y===0)vy=.74;hold=true};cv.onpointerdown=e=>{e.preventDefault();jump()};cv.onpointerup=cv.onpointercancel=()=>hold=false;
  function frame(t){const dt=Math.min(34,t-(last||t));last=t;sp=.28+dist/9000;dist+=sp*dt*.1;$('#rS').textContent=dist|0;
@@ -584,7 +584,7 @@ const BADGE=[['🧹','นักเก็บกวาด','เก็บอึ 20 
  ['🌳','นักเดินทาง','พาเดินเล่น 15 ครั้ง',e=>[e.st.walk||0,15]],['🎓','ครูฝึก','สอนท่าครบ 4 ท่า 1 ตัว',(e,B)=>[Math.max(...KS().map(k=>TRICKS.filter(t=>(B[k].tr[t.id]||0)>=3).length)),4]],['💞','สองซี้','ทั้งสองตัวถึง Lv 5',(e,B)=>[Math.min(...KS().map(k=>LV(B[k]))),5]]];
 const LV=d=>Math.floor(d.xp/20)+1;
 // birds on screen: กระตั้ว joins once bought in the shop and named (named flag set in nameBird)
-const KS=()=>__S.birds&&__S.birds.g&&__S.birds.g.named?['c','s','g']:['c','s'],PX=k=>KS().length>2?{c:22,g:50,s:78}[k]:BDEF[k].x;
+const KS=()=>__S.birds&&__S.birds.g&&__S.birds.g.named?['c','s','g']:['c','s'],ALLN=()=>{const A=ST.get('birds',{}),n=KS().map(k=>(A[k]&&A[k].name)||BDEF[k].name);return n.length>2?n.slice(0,-1).join(' ')+' กับ'+n[n.length-1]:n.join('กับ')},PX=k=>KS().length>2?{c:22,g:50,s:78}[k]:BDEF[k].x;
 const ECO={get(){let e=ST.get('eco',null)||{coin:30,en:EN_MAX,enT:NOW(),inv:{seed:5,fruit:1,millet:1},toys:['bell'],day:'',streak:0,q:[],plays:0,bonus:0,snd:1};
   e.st=e.st||{};if(e.snd==null)e.snd=1;
   const n=Math.floor((NOW()-e.enT)/(EN_MIN*6e4));if(n>0){e.en=Math.min(EN_MAX,e.en+n);e.enT=e.en>=EN_MAX?NOW():e.enT+n*EN_MIN*6e4}
@@ -706,7 +706,7 @@ INIT.room=()=>{let cur=ST.get('bCur','c'),mode='',modeT;const SC=$('#bScene'),EL
     gain(cur,'j',T[1]);use('toy');quest('toy');const t=$('#bToy');t.classList.remove('sw');void t.offsetWidth;t.classList.add('sw');act(cur,cur==='s'?'b-dance':'b-tilt',2400);say(cur,T[0])}},
   {e:'🎓',n:'ฝึกนก',why:()=>asleep()||(b().tn>=5?'พรุ่งนี้ฝึกต่อ':''),cost:()=>'วันนี้อีก '+Math.max(0,5-(b().tn||0)),run:train,free:1},
   {e:'🌳',n:'เดินเล่น',why:()=>asleep()||cd('walk',120)||enOK(2),cost:()=>'⚡2',run:()=>{gain(cur,'j',30,4);use('walk');quest('walk');b().cl=Math.max(0,b().cl-8);const k=cur;setMode('walk',9000);setTimeout(()=>moveTo(k,30),1200);setTimeout(()=>moveTo(k,66),3400);setTimeout(()=>act(k,'b-flap',1000),5600);say(cur,'ออกไปข้างนอก!')}},
-  {e:'🌙',n:'ปิดไฟนอน',why:()=>'',cost:()=>mode==='night'?'แตะเพื่อเปิดไฟ':'ทั้งสองตัว',run:()=>{if(mode==='night'){setMode('');KS().forEach(k=>say(k,'ตื่นแล้ว ☀️'));return}
+  {e:'🌙',n:'ปิดไฟนอน',why:()=>'',cost:()=>mode==='night'?'แตะเพื่อเปิดไฟ':(KS().length>2?'ทุกตัว':'ทั้งสองตัว'),run:()=>{if(mode==='night'){setMode('');KS().forEach(k=>say(k,'ตื่นแล้ว ☀️'));return}
     setMode('night');KS().forEach(k=>{if(!b(k).cd.sleep||NOW()-b(k).cd.sleep>6*36e5){b(k).cd.sleep=NOW();gain(k,'j',10,2)}});hint('ฝันดีนะ ฮารุ ฮาคุ 🌙')},free:1}];
  $('#bActs').innerHTML=A.map((a,i)=>'<button data-n="'+i+'"><span class="e">'+a.e+'</span>'+a.n+'<small></small></button>').join('');
  $$('#bActs button').forEach(bt=>bt.onclick=()=>{const a=A[bt.dataset.n],r=a.why();if(r){hint(r);say(cur,'…',null);return}
@@ -798,14 +798,14 @@ function ecoBar(el,after){const e=ECO.get(),mm=ms=>{const m=Math.ceil(ms/6e4);re
 function needs(d){const n=[];if(d.sick)n.push(['🤒','ป่วย']);if(d.f<30)n.push(['🌾','หิว']);if(d.w<30)n.push(['💧','คอแห้ง']);if(d.cl<30)n.push(['🚿','ขนมอม']);if(d.j<30)n.push(['💔','เหงา']);if(d.poop>=2)n.push(['🧹','มีอึ']);return n}
 function showDiary(){const D=ST.get('diary',[]),B=loadBirds(),nm=k=>k?B[k].name:'บ้านนก',days={};D.forEach(x=>{const k=new Date(x.t).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});(days[k]=days[k]||[]).push(x)});
  const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- sheet('<h3>📔 ไดอารี่ฮารุกับฮาคุ</h3>'+(D.length?Object.entries(days).map(([d,xs])=>'<p class="dd">'+d+'</p>'+xs.map(x=>'<div class="di"><b>'+esc(nm(x.k))+'</b><span>'+esc(x.x)+'</span><small>'+new Date(x.t).toTimeString().slice(0,5)+'</small></div>').join('')).join(''):'<p class="help">ยังว่างอยู่ เล่นกับนก ฝึกท่า สอนพูด แล้วเรื่องราวจะถูกบันทึกที่นี่</p>'))}
+ sheet('<h3>📔 ไดอารี่'+esc(ALLN())+'</h3>'+(D.length?Object.entries(days).map(([d,xs])=>'<p class="dd">'+d+'</p>'+xs.map(x=>'<div class="di"><b>'+esc(nm(x.k))+'</b><span>'+esc(x.x)+'</span><small>'+new Date(x.t).toTimeString().slice(0,5)+'</small></div>').join('')).join(''):'<p class="help">ยังว่างอยู่ เล่นกับนก ฝึกท่า สอนพูด แล้วเรื่องราวจะถูกบันทึกที่นี่</p>'))}
 INIT.home=()=>{const B=loadBirds();ST.set('birds',B);const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const draw=()=>{const B2=loadBirds();ecoBar($('#mEco'),draw);
   $('#mBirds').innerHTML=KS().map(k=>{const d=B2[k],n=needs(d),lv=LV(d);return '<button class="bc" data-k="'+k+'"><div class="pt pt'+k+'">'+BIRD(k,n.length?'norm':'happy','p'+k)+(n.length?'<span class="dot">'+n.length+'</span>':'')+'</div>'
    +'<b>'+esc(d.name)+'</b><small>'+BDEF[k].sp+' · Lv '+lv+'</small><div class="lvb"><i style="width:'+(d.xp%20)*5+'%"></i></div>'
    +'<div class="nd">'+(n.length?n.slice(0,3).map(x=>'<span>'+x[0]+' '+x[1]+'</span>').join(''):'<span class="ok">✓ สบายดี</span>')+'</div></button>'}).join('');
   $$('#mBirds .bc').forEach(c=>c.onclick=()=>{ST.set('bCur',c.dataset.k);go('room')});
-  const tot=KS().reduce((a,k)=>a+needs(B2[k]).length,0);$('#mHi').textContent=tot?'มี '+tot+' อย่างที่นกต้องการ':'ฮารุกับฮาคุอารมณ์ดี';
+  const tot=KS().reduce((a,k)=>a+needs(B2[k]).length,0);$('#mHi').textContent=tot?'มี '+tot+' อย่างที่นกต้องการ':ALLN()+'อารมณ์ดี';
   $('#bSnd').textContent=ECO.get().snd?'🔊':'🔇';renderMeta(B2)};
  $('#mGo').onclick=()=>go('room');$('#mDiary').onclick=showDiary;
  $('#bSnd').onclick=()=>{const e=ECO.get();e.snd=e.snd?0:1;ECO.set(e);draw();if(e.snd)chirp('c','talk')};
@@ -814,9 +814,10 @@ INIT.home=()=>{const B=loadBirds();ST.set('birds',B);const esc=t=>String(t).repl
 /* minigames star the birds: Haru catches, Haku runs */
 IM.cat=img(BIRD('c','norm','g1'));IM.catH=img(BIRD('c','happy','g2'));IM.catS=img(BIRD('c','sleep','g3'));const faceR=s=>s.replace(/(<svg[^>]*>)/,'$1<g transform="translate(200 0) scale(-1 1)">').replace(/<\/svg>$/,'</g></svg>');   // runner heads right
 IM.run=img(faceR(BIRD('s','happy','g4')));IM.runS=img(faceR(BIRD('s','sleep','g5')));
+let GB='';const gameBirds=()=>{const g=KS().includes('g')&&ST.get('bCur','c')==='g',a=g?'g':'c',r=g?'g':'s';if(GB===a+r)return;GB=a+r;const A=ST.get('birds',{}),N=k=>(A[k]&&A[k].name)||BDEF[k].name,cw=document.getElementById('cWho');if(cw)cw.textContent='ลาก'+N(a)+'ซ้าย-ขวา';document.querySelectorAll('.rWho').forEach(e=>e.textContent=N(r)+'วิ่ง');IM.catH=img(BIRD(a,'happy','g2'));IM.catS=img(BIRD(a,'sleep','g3'));IM.run=img(faceR(BIRD(r,'happy','g4')));IM.runS=img(faceR(BIRD(r,'sleep','g5')))};   // เลือกกระตั้วในบ้านนก → มินิเกมใช้กระตั้ว
 INIT.start=()=>{const B=loadBirds(),n=KS().reduce((a,k)=>a+needs(B[k]).length,0),e=ECO.get();
- $('#sPic').innerHTML=SCENE({h:new Date(NOW()).getHours(),toys:e.toys,deco:e.deco,owned:e.owned,f:50,w:50})+'<div class="pb" style="left:18%">'+BIRD('c','happy','sc')+'</div><div class="pb" style="left:52%">'+BIRD('s','happy','ss')+'</div>';
- $('#sBirdSt').textContent=n?'🔔 นกต้องการ '+n+' อย่าง':'✓ ฮารุกับฮาคุสบายดี';$('#sMiniSt').textContent='ได้เหรียญอีก '+(PLAY_CAP-e.plays)+' รอบวันนี้ · 🪙 '+e.coin;
+ $('#sPic').innerHTML=SCENE({h:new Date(NOW()).getHours(),toys:e.toys,deco:e.deco,owned:e.owned,f:50,w:50})+(KS().length>2?'<div class="pb" style="left:6%">'+BIRD('c','happy','sc')+'</div><div class="pb" style="left:35%">'+BIRD('s','happy','ss')+'</div><div class="pb" style="left:64%">'+BIRD('g','happy','sg')+'</div>':'<div class="pb" style="left:18%">'+BIRD('c','happy','sc')+'</div><div class="pb" style="left:52%">'+BIRD('s','happy','ss')+'</div>');$('#sBirdTx').textContent='ดูแล'+ALLN()+' ให้อาหาร เกาหัว ฝึกท่า พาเดินเล่น';
+ $('#sBirdSt').textContent=n?'🔔 นกต้องการ '+n+' อย่าง':'✓ '+ALLN()+'สบายดี';$('#sMiniSt').textContent='ได้เหรียญอีก '+(PLAY_CAP-e.plays)+' รอบวันนี้ · 🪙 '+e.coin;
  $('#sBird').onclick=()=>go('home');$('#sMini').onclick=()=>go('games')};
 INIT.games=()=>{const e=ECO.get();$('#gSub').textContent='🪙 '+e.coin+' · ได้เหรียญอีก '+(PLAY_CAP-e.plays)+' รอบวันนี้ ไปซื้อของให้นก'};
 INIT.start();
