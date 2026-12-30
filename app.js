@@ -10,7 +10,8 @@ const CFG = (typeof CONFIG !== "undefined" && CONFIG) ? CONFIG : {};
 const GEMINI_KEY = String(CFG.geminiKey || "");
 const CLAUDE_KEY = String(CFG.claudeKey || "");
 
-const APP_VERSION = "9 ธ.ค. 69 · 105";
+const APP_VERSION = "30 ธ.ค. 69 · 106";
+const LOVE_PUSH = false;   // พักส่งแจ้งเตือนข้อความ 30 ธ.ค. 69 · อยากส่งต่อเปลี่ยนเป็น true
 const GEMINI_OFF = true;   // ปิด Gemini ชั่วคราว (อ่านตารางพลาด) ใช้ Claude อย่างเดียว
 const DEFAULT_NAME = String(CFG.name || "");
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
@@ -560,6 +561,7 @@ async function scheduleAll(d) {
       n.setTriggerDate(at); await sched(n);
     }
   }
+  if (LOVE_PUSH) {                             // 💌 แจ้งเตือนข้อความทั้งหมด (การ์ดในแอปไม่เกี่ยว)
   {                                            // 💌 ครั้งแรกหลังอัปเดต: เด้ง 1 นาทีหลังซิงก์ครั้งแรก (ครั้งเดียว)
     const f = fm.joinPath(fm.documentsDirectory(), "shiftapp-love-hello.txt");
     let at = fm.fileExists(f) ? +fm.readString(f) : 0; if (!at) { at = now.getTime() + 6e4; fm.writeString(f, String(at)); }
@@ -590,6 +592,7 @@ async function scheduleAll(d) {
     for (let k = 1; k < b.cs.length; k++) { const t = new Date(S + k * 8 * 36e5 - 30 * 6e4); if (t <= now) continue;
       const n = new Notification(); n.identifier = `shiftapp-lovelong-${t.getTime()}`; n.threadIdentifier = "shiftapp";
       n.title = "ข้อความจาก P'Black"; n.body = lovePick(LOVE.long, dayNo(t) * 3 + k); n.setTriggerDate(t); await sched(n); }
+  }
   }
   await scheduleCare(d, all, now);
   if (!before) return;
